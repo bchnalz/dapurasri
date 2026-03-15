@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 export function SalesDetailDialog({ open, onOpenChange, transactionId, onEdit, onDeleted }) {
   const [transaction, setTransaction] = useState(null)
   const [details, setDetails] = useState([])
+  const [customerName, setCustomerName] = useState('')
   const [paymentMethodName, setPaymentMethodName] = useState('')
   const [loading, setLoading] = useState(false)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
@@ -28,6 +29,7 @@ export function SalesDetailDialog({ open, onOpenChange, transactionId, onEdit, o
     } else {
       setTransaction(null)
       setDetails([])
+      setCustomerName('')
       setPaymentMethodName('')
     }
     setConfirmDeleteOpen(false)
@@ -47,6 +49,17 @@ export function SalesDetailDialog({ open, onOpenChange, transactionId, onEdit, o
       return
     }
     setTransaction(tx)
+
+    if (tx.customer_id) {
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('name')
+        .eq('id', tx.customer_id)
+        .single()
+      setCustomerName(customer?.name ?? '')
+    } else {
+      setCustomerName('')
+    }
 
     if (tx.payment_method_id) {
       const { data: pm } = await supabase
@@ -105,6 +118,8 @@ export function SalesDetailDialog({ open, onOpenChange, transactionId, onEdit, o
               <span className="font-medium">{transaction.transaction_no}</span>
               <span className="text-muted-foreground">Tanggal</span>
               <span className="font-medium">{format(new Date(transaction.transaction_date), 'dd MMMM yyyy', { locale: id })}</span>
+              <span className="text-muted-foreground">Nama Pelanggan</span>
+              <span className="font-medium">{customerName || '-'}</span>
               {paymentMethodName && (
                 <>
                   <span className="text-muted-foreground">Pembayaran</span>

@@ -107,6 +107,8 @@ export function PurchaseDetailDialog({ open, onOpenChange, transactionId, onEdit
               <span className="font-medium">{format(new Date(row.transaction_date), 'dd MMMM yyyy', { locale: id })}</span>
               <span className="text-muted-foreground">Kategori</span>
               <span className="font-medium">{categoryName || '-'}</span>
+              <span className="text-muted-foreground">Vendor/Supplier</span>
+              <span className="font-medium">{row.vendor_name || '-'}</span>
               <span className="text-muted-foreground">Keterangan</span>
               <span className="font-medium">{row.description}</span>
               {paymentMethodName && (

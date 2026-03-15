@@ -103,7 +103,7 @@ export function ReportBase({ mode }) {
       if (isSales) {
         let salesQuery = supabase
           .from('sales_transactions')
-          .select('id, transaction_no, transaction_date, total')
+          .select('id, transaction_no, transaction_date, total, customer_id')
           .gte('transaction_date', dateFrom)
           .lte('transaction_date', dateTo)
           .order('transaction_date', { ascending: true })
@@ -135,12 +135,23 @@ export function ReportBase({ mode }) {
         }
 
         const sales = salesRes.data ?? []
+        const customerIds = [...new Set(sales.map((r) => r.customer_id).filter(Boolean))]
+        let customerById = {}
+        if (customerIds.length) {
+          const { data: customersRes } = await supabase
+            .from('customers')
+            .select('id, name')
+            .in('id', customerIds)
+          customerById = Object.fromEntries((customersRes ?? []).map((c) => [c.id, c.name]))
+        }
         setTotal(sales.reduce((sum, r) => sum + Number(r.total), 0))
         setRows(
           sales
             .map((r) => ({
               date: r.transaction_date,
-              description: r.transaction_no,
+              description: customerById[r.customer_id]
+                ? `${r.transaction_no} - ${customerById[r.customer_id]}`
+                : r.transaction_no,
               amount: Number(r.total),
             }))
             .sort((a, b) => new Date(a.date) - new Date(b.date))
@@ -150,7 +161,7 @@ export function ReportBase({ mode }) {
 
       let purchasesQuery = supabase
         .from('purchase_transactions')
-        .select('id, description, amount, transaction_date')
+        .select('id, description, amount, transaction_date, vendor_name')
         .gte('transaction_date', dateFrom)
         .lte('transaction_date', dateTo)
         .order('transaction_date', { ascending: true })
@@ -171,7 +182,9 @@ export function ReportBase({ mode }) {
         purchases
           .map((r) => ({
             date: r.transaction_date,
-            description: r.description,
+            description: r.vendor_name
+              ? `${r.vendor_name} - ${r.description}`
+              : r.description,
             amount: Number(r.amount),
           }))
           .sort((a, b) => new Date(a.date) - new Date(b.date))

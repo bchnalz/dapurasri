@@ -39,6 +39,7 @@ export function PurchaseEntryDialog({ open, onOpenChange, editingRow, onSuccess 
     new Date().toISOString().split('T')[0]
   )
   const [paymentMethodId, setPaymentMethodId] = useState('')
+  const [vendorName, setVendorName] = useState('')
   const [lines, setLines] = useState([])
 
   const [currentCategoryId, setCurrentCategoryId] = useState('')
@@ -58,6 +59,7 @@ export function PurchaseEntryDialog({ open, onOpenChange, editingRow, onSuccess 
       if (editingRow) {
         setTransactionDate(editingRow.transaction_date)
         setPaymentMethodId(editingRow.payment_method_id ?? '')
+        setVendorName(editingRow.vendor_name ?? '')
         setLines([
           lineShape(
             editingRow.category_id,
@@ -72,6 +74,7 @@ export function PurchaseEntryDialog({ open, onOpenChange, editingRow, onSuccess 
       } else {
         setTransactionDate(new Date().toISOString().split('T')[0])
         setPaymentMethodId('')
+        setVendorName('')
         setLines([])
         setCurrentCategoryId('')
         setCurrentDescription('')
@@ -158,6 +161,7 @@ export function PurchaseEntryDialog({ open, onOpenChange, editingRow, onSuccess 
           description: String(line.description).trim(),
           amount: Number(line.amount) || 0,
           transaction_date: transactionDate,
+          vendor_name: String(vendorName).trim(),
           payment_method_id: paymentMethodId || null,
           updated_at: new Date().toISOString(),
         })
@@ -173,6 +177,7 @@ export function PurchaseEntryDialog({ open, onOpenChange, editingRow, onSuccess 
         description: String(l.description).trim(),
         amount: Number(l.amount) || 0,
         transaction_date: transactionDate,
+        vendor_name: String(vendorName).trim(),
         payment_method_id: paymentMethodId || null,
       }))
       const { error } = await supabase.from('purchase_transactions').insert(toInsert)
@@ -189,7 +194,7 @@ export function PurchaseEntryDialog({ open, onOpenChange, editingRow, onSuccess 
   if (!open) return null
 
   const isEdit = !!editingRow
-  const canSubmit = validLines.length > 0
+  const canSubmit = validLines.length > 0 && String(vendorName).trim().length > 0
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -239,6 +244,15 @@ export function PurchaseEntryDialog({ open, onOpenChange, editingRow, onSuccess 
                   ))}
                 </ToggleGroup>
               </div>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="purchase-vendor-name">Nama vendor/supplier</Label>
+              <Input
+                id="purchase-vendor-name"
+                placeholder="Masukkan nama vendor/supplier"
+                value={vendorName}
+                onChange={(e) => setVendorName(e.target.value)}
+              />
             </div>
 
             {isEdit ? (

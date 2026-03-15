@@ -237,6 +237,8 @@ export default function Orders() {
     return {
       transactionDate: new Date().toISOString().split('T')[0],
       paymentMethodId: '',
+      customerId: order.customer_id ?? null,
+      customerName: order.customers?.name ?? '',
       lines,
       total,
       sourceOrderId: order.id,

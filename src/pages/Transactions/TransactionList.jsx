@@ -43,6 +43,7 @@ export function TransactionList({
   const [sales, setSales] = useState([])
   const [purchases, setPurchases] = useState([])
   const [categories, setCategories] = useState({})
+  const [customers, setCustomers] = useState({})
   const [loading, setLoading] = useState(true)
   const [availableMonths, setAvailableMonths] = useState([])
   const [month, setMonth] = useState(null)
@@ -52,6 +53,11 @@ export function TransactionList({
       const map = {}
       ;(data ?? []).forEach((c) => { map[c.id] = c.name })
       setCategories(map)
+    })
+    supabase.from('customers').select('id, name').then(({ data }) => {
+      const map = {}
+      ;(data ?? []).forEach((c) => { map[c.id] = c.name })
+      setCustomers(map)
     })
   }, [])
 
@@ -148,7 +154,12 @@ export function TransactionList({
   }
 
   function description(row) {
-    return row._type === 'sales' ? row.transaction_no : row.description
+    if (row._type === 'sales') {
+      const customerName = String(customers[row.customer_id] ?? '').trim()
+      return customerName ? `${row.transaction_no} • ${customerName}` : row.transaction_no
+    }
+    const vendorName = String(row.vendor_name ?? '').trim()
+    return vendorName ? `${vendorName} • ${row.description}` : row.description
   }
 
   function category(row) {

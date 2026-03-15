@@ -41,6 +41,7 @@ export function CustomInvoiceDialog({ open, onOpenChange, returnPayload, onConsu
     new Date().toISOString().split('T')[0]
   )
   const [paymentMethodId, setPaymentMethodId] = useState('')
+  const [customerName, setCustomerName] = useState('')
   const [lines, setLines] = useState([])
 
   const [currentProductId, setCurrentProductId] = useState('')
@@ -62,11 +63,13 @@ export function CustomInvoiceDialog({ open, onOpenChange, returnPayload, onConsu
       if (returnPayload) {
         setTransactionDate(returnPayload.transactionDate ?? new Date().toISOString().split('T')[0])
         setPaymentMethodId(returnPayload.paymentMethodId ?? '')
+        setCustomerName(returnPayload.customerName ?? '')
         setLines(returnPayload.lines?.length ? [...returnPayload.lines] : [])
         onConsumeReturnPayload?.()
       } else {
         setTransactionDate(new Date().toISOString().split('T')[0])
         setPaymentMethodId('')
+        setCustomerName('')
         setLines([])
       }
       setCurrentProductId('')
@@ -136,7 +139,7 @@ export function CustomInvoiceDialog({ open, onOpenChange, returnPayload, onConsu
     (sum, l) => sum + (Number(l.quantity) || 0) * (Number(l.custom_price) || 0),
     0
   )
-  const canSubmit = lines.length > 0 && total > 0
+  const canSubmit = lines.length > 0 && total > 0 && String(customerName).trim().length > 0
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -183,6 +186,15 @@ export function CustomInvoiceDialog({ open, onOpenChange, returnPayload, onConsu
                   ))}
                 </ToggleGroup>
               </div>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="custom-invoice-customer-name">Nama pelanggan</Label>
+              <Input
+                id="custom-invoice-customer-name"
+                placeholder="Masukkan nama pelanggan"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+              />
             </div>
 
             <div className="space-y-1">
@@ -326,6 +338,7 @@ export function CustomInvoiceDialog({ open, onOpenChange, returnPayload, onConsu
                 transactionDate,
                 paymentMethodId: paymentMethodId || null,
                 paymentMethodName: selectedPaymentName,
+                customerName: String(customerName).trim(),
                 lines,
                 total,
                 isCustomInvoice: true,

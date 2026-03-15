@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,16 +36,22 @@ const PAYMENT_TOGGLE_OPTIONS = ['QRIS', 'CASH']
 export function SalesEntryDialog({ open, onOpenChange, editingTransaction, returnPayload, onConsumeReturnPayload, onSuccess }) {
   const [products, setProducts] = useState([])
   const [paymentMethods, setPaymentMethods] = useState([])
+  const [customers, setCustomers] = useState([])
   const [loadingProducts, setLoadingProducts] = useState(true)
   const [transactionDate, setTransactionDate] = useState(() =>
     new Date().toISOString().split('T')[0]
   )
   const [paymentMethodId, setPaymentMethodId] = useState('')
+  const [customerId, setCustomerId] = useState(null)
+  const [customerName, setCustomerName] = useState('')
+  const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false)
+  const [addingCustomer, setAddingCustomer] = useState(false)
   const [lines, setLines] = useState([])
   const [loadingDetails, setLoadingDetails] = useState(false)
 
   const [currentProductId, setCurrentProductId] = useState('')
   const [currentQuantity, setCurrentQuantity] = useState(1)
+  const customerDropdownRef = useRef(null)
 
   const currentProduct = products.find((p) => p.id === currentProductId)
   const currentUnitPrice = currentProduct ? Number(currentProduct.price) : 0
@@ -59,20 +66,33 @@ export function SalesEntryDialog({ open, onOpenChange, editingTransaction, retur
     if (open) {
       loadProducts()
       loadPaymentMethods()
+      loadCustomers()
       if (returnPayload) {
         setTransactionDate(returnPayload.transactionDate ?? new Date().toISOString().split('T')[0])
         setPaymentMethodId(returnPayload.paymentMethodId ?? '')
+        setCustomerId(returnPayload.customerId ?? null)
+        setCustomerName(returnPayload.customerName ?? '')
         setLines(returnPayload.lines?.length ? [...returnPayload.lines] : [])
         onConsumeReturnPayload?.()
       } else if (editingTransaction) {
         setTransactionDate(editingTransaction.transaction_date)
         setPaymentMethodId(editingTransaction.payment_method_id ?? '')
+        const editingCustomerId = editingTransaction.customer_id ?? null
+        setCustomerId(editingCustomerId)
+        if (editingTransaction.customer_name) {
+          setCustomerName(editingTransaction.customer_name)
+        } else {
+          loadCustomerNameById(editingCustomerId).then(setCustomerName)
+        }
         loadDetails(editingTransaction.id)
       } else {
         setTransactionDate(new Date().toISOString().split('T')[0])
         setPaymentMethodId('')
+        setCustomerId(null)
+        setCustomerName('')
         setLines([])
       }
+      setCustomerDropdownOpen(false)
       setCurrentProductId('')
       setCurrentQuantity(1)
     }
@@ -100,6 +120,11 @@ export function SalesEntryDialog({ open, onOpenChange, editingTransaction, retur
     setPaymentMethods(data ?? [])
   }
 
+  async function loadCustomers() {
+    const { data } = await supabase.from('customers').select('id, name').order('name')
+    setCustomers(data ?? [])
+  }
+
   async function loadDetails(salesTransactionId) {
     setLoadingDetails(true)
     const { data: details } = await supabase
@@ -120,6 +145,58 @@ export function SalesEntryDialog({ open, onOpenChange, editingTransaction, retur
     } else {
       setLines([])
     }
+  }
+
+  async function loadCustomerNameById(id) {
+    if (!id) return ''
+    const { data } = await supabase
+      .from('customers')
+      .select('name')
+      .eq('id', id)
+      .single()
+    return data?.name ?? ''
+  }
+
+  const filteredCustomers = useMemo(() => {
+    if (!String(customerName).trim()) return customers
+    const q = String(customerName).trim().toLowerCase()
+    return customers.filter((c) => String(c.name).toLowerCase().includes(q))
+  }, [customers, customerName])
+
+  const hasExactMatch = useMemo(
+    () =>
+      String(customerName).trim() &&
+      customers.some(
+        (c) => String(c.name).toLowerCase() === String(customerName).trim().toLowerCase()
+      ),
+    [customers, customerName]
+  )
+
+  function selectCustomer(customer) {
+    setCustomerId(customer.id)
+    setCustomerName(customer.name)
+    setCustomerDropdownOpen(false)
+  }
+
+  async function addNewCustomer() {
+    const name = String(customerName).trim()
+    if (!name) return
+    setAddingCustomer(true)
+    const { data, error } = await supabase
+      .from('customers')
+      .insert({ name })
+      .select('id, name')
+      .single()
+    setAddingCustomer(false)
+    if (error || !data) {
+      toast.error(error?.message ?? 'Gagal menambah pelanggan')
+      return
+    }
+    setCustomers((prev) => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
+    setCustomerId(data.id)
+    setCustomerName(data.name)
+    setCustomerDropdownOpen(false)
+    toast.success(`Pelanggan "${name}" ditambahkan`)
   }
 
   function addItem() {
@@ -154,7 +231,7 @@ export function SalesEntryDialog({ open, onOpenChange, editingTransaction, retur
     (sum, l) => sum + (Number(l.quantity) || 0) * (Number(l.unit_price) || 0),
     0
   )
-  const canSubmit = lines.length > 0 && total > 0
+  const canSubmit = lines.length > 0 && total > 0 && String(customerName).trim().length > 0
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -202,6 +279,56 @@ export function SalesEntryDialog({ open, onOpenChange, editingTransaction, retur
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="sales-customer-name">Nama pelanggan</Label>
+              <div className="relative" ref={customerDropdownRef}>
+                <Input
+                  id="sales-customer-name"
+                  placeholder="Cari nama pelanggan..."
+                  value={customerName}
+                  onChange={(e) => {
+                    setCustomerName(e.target.value)
+                    if (customerId) setCustomerId(null)
+                    setCustomerDropdownOpen(true)
+                  }}
+                  onFocus={() => setCustomerDropdownOpen(true)}
+                  onBlur={() => setTimeout(() => setCustomerDropdownOpen(false), 200)}
+                />
+                {customerDropdownOpen && (
+                  <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border bg-popover text-popover-foreground shadow-lg ring-1 ring-black/5">
+                    {filteredCustomers.length === 0 && !String(customerName).trim() && (
+                      <p className="px-3 py-2.5 text-xs text-muted-foreground">
+                        Ketik nama untuk mencari pelanggan.
+                      </p>
+                    )}
+                    {filteredCustomers.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className="w-full px-3 py-2 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => selectCustomer(c)}
+                      >
+                        {c.name}
+                      </button>
+                    ))}
+                    {String(customerName).trim() && !hasExactMatch && (
+                      <button
+                        type="button"
+                        className="w-full border-t px-3 py-2 text-left text-sm font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={addNewCustomer}
+                        disabled={addingCustomer}
+                      >
+                        {addingCustomer
+                          ? 'Menambahkan...'
+                          : `+ Tambah "${String(customerName).trim()}"`}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -338,6 +465,8 @@ export function SalesEntryDialog({ open, onOpenChange, editingTransaction, retur
                 transactionDate,
                 paymentMethodId: paymentMethodId || null,
                 paymentMethodName: selectedPaymentName,
+                customerId,
+                customerName: String(customerName).trim(),
                 lines,
                 total,
                 editingTransaction,

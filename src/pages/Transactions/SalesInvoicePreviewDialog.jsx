@@ -44,7 +44,16 @@ export function SalesInvoicePreviewDialog({ open, onOpenChange, payload, onSucce
   }, [open])
 
   if (!payload) return null
-  const { transactionDate, paymentMethodId, paymentMethodName, lines, total, editingTransaction, isCustomInvoice } = payload
+  const {
+    transactionDate,
+    paymentMethodId,
+    customerName,
+    lines,
+    total,
+    editingTransaction,
+    isCustomInvoice,
+  } = payload
+  const normalizedCustomerName = String(customerName ?? '').trim()
   const validLines = lines.filter((l) => l.product_id && Number(l.quantity) > 0)
   
   // For custom invoice, use custom_price; otherwise use unit_price
@@ -59,6 +68,38 @@ export function SalesInvoicePreviewDialog({ open, onOpenChange, payload, onSucce
       throw new Error(error.message)
     }
     return data
+  }
+
+  async function resolveCustomerIdByName(name) {
+    const trimmedName = String(name ?? '').trim()
+    if (!trimmedName) {
+      throw new Error('Nama pelanggan wajib diisi')
+    }
+
+    const { data: existing, error: existingErr } = await supabase
+      .from('customers')
+      .select('id')
+      .ilike('name', trimmedName)
+      .limit(1)
+
+    if (existingErr) {
+      throw new Error(existingErr.message)
+    }
+    if (existing?.length) {
+      return existing[0].id
+    }
+
+    const { data: created, error: createErr } = await supabase
+      .from('customers')
+      .insert({ name: trimmedName })
+      .select('id')
+      .single()
+
+    if (createErr || !created) {
+      throw new Error(createErr?.message ?? 'Gagal menyimpan pelanggan')
+    }
+
+    return created.id
   }
 
   async function handleDownloadImage() {
@@ -96,6 +137,7 @@ export function SalesInvoicePreviewDialog({ open, onOpenChange, payload, onSucce
       <div style="text-align: center;">
         ${logoDataUrl ? `<img src="${logoDataUrl}" style="height: 40px; object-fit: contain; margin: 0 auto;" />` : '<h2 style="margin: 0; font-size: 24px; font-weight: bold; color: #0f766e;">Dapur Asri</h2>'}
         <p style="margin: 4px 0 0 0; font-size: 12px; color: #6b7280;">${formattedDate}</p>
+        <p style="margin: 2px 0 0 0; font-size: 12px; color: #374151;">Nama: ${normalizedCustomerName || '-'}</p>
       </div>
       
       <hr style="border: none; border-top: 1px dashed #d1d5db; margin: 8px 0;" />
@@ -156,12 +198,15 @@ export function SalesInvoicePreviewDialog({ open, onOpenChange, payload, onSucce
   async function handleConfirm() {
     setSaving(true)
     try {
+      const customerId = await resolveCustomerIdByName(normalizedCustomerName)
+
       if (editingTransaction) {
         const { error: errHeader } = await supabase
           .from('sales_transactions')
           .update({
             transaction_date: transactionDate,
             total: Number(total),
+            customer_id: customerId,
             payment_method_id: paymentMethodId || null,
             updated_at: new Date().toISOString(),
           })
@@ -203,6 +248,7 @@ export function SalesInvoicePreviewDialog({ open, onOpenChange, payload, onSucce
             transaction_no: transactionNo,
             transaction_date: transactionDate,
             total: Number(total),
+            customer_id: customerId,
             payment_method_id: paymentMethodId || null,
           })
           .select('id')
@@ -251,6 +297,7 @@ export function SalesInvoicePreviewDialog({ open, onOpenChange, payload, onSucce
               <h2 className="text-2xl font-bold text-teal-700">Dapur Asri</h2>
             )}
             <p className="text-xs text-gray-500 mt-1">{format(new Date(transactionDate), 'dd MMMM yyyy', { locale: id })}</p>
+            <p className="text-xs text-gray-700 mt-0.5">Nama: {normalizedCustomerName || '-'}</p>
           </div>
 
           <hr className="border-dashed border-gray-300 my-2" />

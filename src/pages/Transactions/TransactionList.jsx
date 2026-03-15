@@ -88,7 +88,7 @@ export function TransactionList({
   // Load data for selected month
   useEffect(() => {
     if (month) loadMonthData()
-  }, [month])
+  }, [month, refreshKey])
 
   async function loadMonthData() {
     setLoading(true)

@@ -79,7 +79,7 @@ test('step tambahan (Frozen) dihitung dengan aturan yang sama', async () => {
   const steps = [{ step: 1, label: 'Bikin bumbu' }, { step: 2, label: 'Bumbui + jemur' }, { step: 3, label: 'Goreng + packing' }]
   assert.equal(nextStepNumber(steps), 4)
   assert.equal(stepLabel(4, [...steps, { step: 4, label: 'Frozen' }]), 'Frozen')
-  const rates = [...data.rates, { step: 4, rate_per_kg: 2000, effective_from: '2026-12-17' }]
+  const rates = [...data.rates, { step: 4, rate_per_kg: 2000, effective_from: '2026-01-01' }]
   const s = summarize([{ work_date: '2026-12-18', step: 4, kg: 10, employee_ids: ['A', 'B'] }], rates)
   assert.equal(s.byEmployee.A.amount, 10000)
   assert.deepEqual(s.kg, { 4: 10 })

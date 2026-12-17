@@ -28,7 +28,9 @@ alter table public.work_jobs drop constraint if exists work_jobs_step_fkey;
 alter table public.wage_rates add constraint wage_rates_step_fkey foreign key (step) references public.wage_steps(step);
 alter table public.work_jobs add constraint work_jobs_step_fkey foreign key (step) references public.wage_steps(step);
 
--- Tarif Frozen Rp 2.000/kg, berlaku mulai 17 Des 2026.
+-- Tarif Frozen Rp 2.000/kg, berlaku mulai 1 Jan 2026 (sama dengan step lain).
 insert into public.wage_rates (step, rate_per_kg, effective_from) values
-  (4, 2000, '2026-12-17')
+  (4, 2000, '2026-01-01')
 on conflict (step, effective_from) do nothing;
+-- Versi awal migrasi ini memasang tanggal 17 Des 2026; baris itu tidak diperlukan lagi.
+delete from public.wage_rates where step = 4 and rate_per_kg = 2000 and effective_from = '2026-12-17';

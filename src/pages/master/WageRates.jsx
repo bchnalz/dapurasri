@@ -93,7 +93,8 @@ export default function WageRates() {
     } else if (label !== stepLabel(form.step, steps)) {
       ;({ error } = await supabase.from('wage_steps').update({ label }).eq('step', form.step))
     }
-    if (!error && rate !== Number(form.currentRate)) {
+    // Simpan tarif bila nilainya berubah, atau tanggal berlakunya diganti (mis. dimundurkan).
+    if (!error && (rate !== Number(form.currentRate) || form.from !== today())) {
       ;({ error } = await supabase
         .from('wage_rates')
         .upsert({ step: form.step, rate_per_kg: rate, effective_from: form.from }, { onConflict: 'step,effective_from' }))

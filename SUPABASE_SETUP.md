@@ -39,3 +39,12 @@ This creates the `payment_methods` table and adds `payment_method_id` to `sales_
 
 - Go to **Authentication** → **Users** → **Add user** (email + password) to create an admin.
 - Use that email/password to log in to the app.
+
+## Upah produksi (fee pegawai per kg)
+
+1. Jalankan `supabase/wages_migration.sql` di SQL Editor. Ini membuat tabel pegawai, tarif (step 1 Rp 15.000, step 2 Rp 20.000, step 3 Rp 25.000 per kg mulai 1 Jan 2026), catatan kerja, pembayaran upah, dan kategori pengeluaran "Upah produksi".
+2. (Opsional) Impor data Jan–Mar 2026: jalankan `supabase/seed/upah-2026-q1.sql`. Pegawai dibuat dengan nama A, B, F; ganti namanya dan isi nomor HP di Master → Pegawai. Impor dilewati kalau sudah ada catatan kerja di Jan–Mar 2026.
+3. Aturan: fee per orang = kg pekerjaan × tarif step ÷ jumlah pegawai di pekerjaan itu. `npm test` mencocokkan hitungan aplikasi dengan total pemilik (Jan Rp 3.537.500, Feb Rp 6.322.250, Mar Rp 746.500).
+4. Penting: data upah memakai aturan akses yang sama dengan tabel lain (semua user yang login). Matikan pendaftaran akun baru di Supabase (Authentication → Sign In / Providers → Email → "Allow new users to sign up") supaya orang luar tidak bisa mendaftar lalu melihat data.
+
+Kalau data di `supabase/seed/upah-2026-q1.json` diubah, buat ulang SQL-nya dengan `node scripts/gen-wages-seed.mjs`.

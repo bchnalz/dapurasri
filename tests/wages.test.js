@@ -54,7 +54,7 @@ test('slip WA berisi rincian dan total yang sama dengan rekap', async () => {
   const feb = jobs.filter((j) => j.work_date.startsWith('2026-02'))
   const slip = buildSlip({ name: 'F', employeeId: 'F', periodText: 'Februari 2026', jobs: feb, rates: data.rates, dateText: (d) => d })
   assert.match(slip, /Total: Rp 1\.471\.958/)
-  assert.match(slip, /2026-02-02 Step 3 5 kg ÷ 3 org: Rp 41\.667/)
+  assert.match(slip, /2026-02-02 Goreng \+ packing 5 kg ÷ 3 org: Rp 41\.667/)
   assert.equal(waNumber('0812-3456 789'), '628123456789')
   assert.equal(waNumber('+62 812'), '62812')
   assert.equal(waNumber(''), null)
@@ -72,4 +72,18 @@ test('input angka gaya Indonesia', async () => {
   assert.equal(parseRupiah('15.000'), 15000)
   assert.equal(parseRupiah('Rp 22.500'), 22500)
   assert.equal(parseRupiah('15000'), 15000)
+})
+
+test('step tambahan (Frozen) dihitung dengan aturan yang sama', async () => {
+  const { nextStepNumber, stepLabel } = await import('../src/lib/wages.js')
+  const steps = [{ step: 1, label: 'Bikin bumbu' }, { step: 2, label: 'Bumbui + jemur' }, { step: 3, label: 'Goreng + packing' }]
+  assert.equal(nextStepNumber(steps), 4)
+  assert.equal(stepLabel(4, [...steps, { step: 4, label: 'Frozen' }]), 'Frozen')
+  const rates = [...data.rates, { step: 4, rate_per_kg: 2000, effective_from: '2026-12-17' }]
+  const s = summarize([{ work_date: '2026-12-18', step: 4, kg: 10, employee_ids: ['A', 'B'] }], rates)
+  assert.equal(s.byEmployee.A.amount, 10000)
+  assert.deepEqual(s.kg, { 4: 10 })
+  // Tidak mengubah Jan–Mar.
+  const jan = summarize(jobs.filter((j) => j.work_date.startsWith('2026-01')), rates)
+  assert.equal(jan.byEmployee.A.amount, 1416667)
 })

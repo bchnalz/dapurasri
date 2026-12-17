@@ -5,7 +5,7 @@ import { id as localeId } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { ChevronLeft, ChevronRight, Lock, MessageCircle, Plus, Settings, Trash2, Wallet } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { buildSlip, formatKg, formatRp, jobFee, monthRange, shiftRange, stepLabel, summarize, waNumber, weekRange } from '@/lib/wages'
+import { DEFAULT_STEPS, buildSlip, formatKg, formatRp, jobFee, monthRange, shiftRange, stepLabel, summarize, waNumber, weekRange } from '@/lib/wages'
 import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -27,17 +27,15 @@ function rangeLabel(mode, { start, end }) {
   return `${fmt(start, sameMonth ? 'd' : 'd MMM')}–${fmt(end, 'd MMM yyyy')}`
 }
 
-const STEP_TONE = {
-  1: 'bg-madu text-madu-700',
-  2: 'bg-blush text-salmon-700',
-  3: 'bg-mint text-teal',
-}
+const STEP_TONES = ['bg-madu text-madu-700', 'bg-blush text-salmon-700', 'bg-mint text-teal', 'bg-teal-50 text-teal']
+const stepTone = (step) => STEP_TONES[(Number(step) - 1) % STEP_TONES.length]
 
 export default function Wages() {
   const [mode, setMode] = useState('week')
   const [range, setRange] = useState(() => weekRange(today()))
   const [employees, setEmployees] = useState([])
   const [rates, setRates] = useState([])
+  const [steps, setSteps] = useState(DEFAULT_STEPS)
   const [jobs, setJobs] = useState([])
   const [payouts, setPayouts] = useState([])
   const [loadedKey, setLoadedKey] = useState(null)
@@ -56,6 +54,7 @@ export default function Wages() {
     Promise.all([
       supabase.from('employees').select('*').order('name'),
       supabase.from('wage_rates').select('*'),
+      supabase.from('wage_steps').select('*').order('step'),
       supabase
         .from('work_jobs')
         .select('*, work_job_workers(employee_id)')
@@ -69,12 +68,14 @@ export default function Wages() {
         .lte('period_start', range.end)
         .gte('period_end', range.start)
         .order('period_start'),
-    ]).then(([emp, rt, jb, po]) => {
+    ]).then(([emp, rt, st, jb, po]) => {
       if (cancelled) return
       const err = emp.error || rt.error || jb.error || po.error
       if (err) toast.error(err.message)
       setEmployees(emp.data ?? [])
       setRates(rt.data ?? [])
+      // Sebelum migrasi wage_steps dijalankan, pakai 3 step bawaan.
+      if (!st.error && st.data?.length) setSteps(st.data)
       setJobs((jb.data ?? []).map((j) => ({ ...j, employee_ids: j.work_job_workers.map((w) => w.employee_id) })))
       setPayouts(po.data ?? [])
       setLoadedKey(`${range.start}|${range.end}`)
@@ -128,6 +129,7 @@ export default function Wages() {
       periodText: rangeLabel(mode, range),
       jobs,
       rates,
+      steps,
       dateText: (s) => fmt(s, 'EEE d/M'),
     })
     const num = waNumber(emp?.phone)
@@ -218,7 +220,11 @@ export default function Wages() {
                 </p>
               )}
               <p className="mt-1 text-sm text-muted-foreground">
-                Step 1 {formatKg(summary.kg[1])} · Step 2 {formatKg(summary.kg[2])} · Step 3 {formatKg(summary.kg[3])}
+                {Object.keys(summary.kg).length === 0
+                  ? 'Belum ada pekerjaan.'
+                  : Object.entries(summary.kg)
+                      .map(([st, kg]) => `${stepLabel(st, steps)} ${formatKg(kg)}`)
+                      .join(' · ')}
               </p>
               {summary.missingRate && (
                 <p className="mt-3 rounded-xl bg-pengeluaran-soft p-3 text-sm text-pengeluaran">
@@ -260,16 +266,16 @@ export default function Wages() {
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold">{p.name}</span>
                         <span className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-                          {[1, 2, 3]
+                          {Object.keys(p.kg)
                             .filter((s) => p.kg[s] > 0)
                             .map((s) => (
-                              <span key={s} className="whitespace-nowrap">
-                                Step {s}: {formatKg(p.kg[s])}
+                              <span key={s}>
+                                {stepLabel(s, steps)}: {formatKg(p.kg[s])}
                               </span>
                             ))}
                         </span>
                       </span>
-                      <span className="font-bold tabular-nums">{formatRp(p.amount)}</span>
+                      <span className="shrink-0 font-bold tabular-nums">{formatRp(p.amount)}</span>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -312,10 +318,10 @@ export default function Wages() {
                             disabled={locked}
                             className="min-w-0 flex-1 text-left disabled:cursor-default"
                             onClick={() => setJobDialog((s) => ({ open: true, job: j, key: s.key + 1 }))}
-                            aria-label={`Edit ${stepLabel(j.step)} ${formatKg(j.kg)}`}
+                            aria-label={`Edit ${stepLabel(j.step, steps)} ${formatKg(j.kg)}`}
                           >
                             <span className="flex flex-wrap items-center gap-2">
-                              <span className={`chip ${STEP_TONE[j.step]}`}>Step {j.step}</span>
+                              <span className={`chip ${stepTone(j.step)}`}>{stepLabel(j.step, steps)}</span>
                               <span className="font-semibold tabular-nums">{formatKg(j.kg)}</span>
                               <span className="text-sm text-muted-foreground">{j.employee_ids.map((id) => nameOf[id] ?? '?').join(', ')}</span>
                             </span>
@@ -358,6 +364,7 @@ export default function Wages() {
         defaultDate={defaultDate}
         employees={employees}
         rates={rates}
+        steps={steps}
         onSaved={load}
       />
       <PayoutDialog
@@ -377,7 +384,7 @@ export default function Wages() {
         open={!!deleteJob}
         onOpenChange={(o) => !o && setDeleteJob(null)}
         title="Hapus pekerjaan ini?"
-        description={deleteJob ? `${stepLabel(deleteJob.step)}, ${formatKg(deleteJob.kg)} pada ${fmt(deleteJob.work_date, 'd MMM yyyy')}.` : ''}
+        description={deleteJob ? `${stepLabel(deleteJob.step, steps)}, ${formatKg(deleteJob.kg)} pada ${fmt(deleteJob.work_date, 'd MMM yyyy')}.` : ''}
         confirmLabel="Hapus"
         variant="destructive"
         onConfirm={confirmDeleteJob}

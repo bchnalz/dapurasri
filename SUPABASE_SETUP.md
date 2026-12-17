@@ -48,3 +48,7 @@ This creates the `payment_methods` table and adds `payment_method_id` to `sales_
 4. Penting: data upah memakai aturan akses yang sama dengan tabel lain (semua user yang login). Matikan pendaftaran akun baru di Supabase (Authentication → Sign In / Providers → Email → "Allow new users to sign up") supaya orang luar tidak bisa mendaftar lalu melihat data.
 
 Kalau data di `supabase/seed/upah-2026-q1.json` diubah, buat ulang SQL-nya dengan `node scripts/gen-wages-seed.mjs`.
+
+### Step tambahan (Frozen, dll.)
+
+Jalankan `supabase/wage_steps_migration.sql` setelah `wages_migration.sql`. Daftar step pindah ke tabel `wage_steps`, ditambah step 4 **Frozen** Rp 2.000/kg mulai 17 Des 2026. Step lain bisa ditambah atau diganti namanya dari Master → Tarif upah → Tambah step / Ubah.

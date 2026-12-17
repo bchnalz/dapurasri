@@ -9,15 +9,21 @@
 // (pembilang per jumlah pegawai) dan baru dibulatkan sekali, per orang per periode.
 // Modul ini tanpa dependensi supaya bisa dites dengan `node --test`.
 
-export const STEPS = [
+// Daftar step bawaan; daftar sebenarnya diambil dari tabel wage_steps.
+export const DEFAULT_STEPS = [
   { step: 1, label: 'Bikin bumbu' },
   { step: 2, label: 'Bumbui + jemur' },
   { step: 3, label: 'Goreng + packing' },
 ]
 
-export function stepLabel(step) {
-  return STEPS.find((s) => s.step === Number(step))?.label ?? `Step ${step}`
+export function stepLabel(step, steps = DEFAULT_STEPS) {
+  return steps.find((s) => Number(s.step) === Number(step))?.label ?? `Step ${step}`
 }
+
+// Nomor step berikutnya untuk step baru.
+export const nextStepNumber = (steps) => steps.reduce((m, s) => Math.max(m, Number(s.step)), 0) + 1
+
+const gramsToKg = (obj) => Object.fromEntries(Object.entries(obj).map(([k, g]) => [k, g / 1000]))
 
 const toGrams = (kg) => Math.round(Number(kg) * 1000)
 const toCents = (rp) => Math.round(Number(rp) * 100)
@@ -64,13 +70,13 @@ export function jobFee(job, rates) {
 }
 
 // Rekap sekumpulan pekerjaan per pegawai.
-// Hasil: { byEmployee: { [id]: { amount, exact, kg: {1,2,3}, jobs } }, total, exactTotal, kg: {1,2,3}, missingRate }
+// Hasil: { byEmployee: { [id]: { amount, exact, kg: {[step]: kg}, jobs } }, total, exactTotal, kg: {[step]: kg}, missingRate }
 // amount = dibulatkan per orang; total = jumlah amount (yang benar-benar dibayar);
 // exactTotal = kg × tarif tanpa pembulatan.
 export function summarize(jobs, rates) {
   const byEmployee = {}
   const totalFrac = {}
-  const kg = { 1: 0, 2: 0, 3: 0 }
+  const kg = {}
   let missingRate = false
 
   for (const job of jobs) {
@@ -86,9 +92,9 @@ export function summarize(jobs, rates) {
     const cents = toCents(rate)
     addShare(totalFrac, grams, cents, 1)
     for (const id of ids) {
-      const e = (byEmployee[id] ??= { frac: {}, kg: { 1: 0, 2: 0, 3: 0 }, jobs: 0 })
+      const e = (byEmployee[id] ??= { frac: {}, kg: {}, jobs: 0 })
       addShare(e.frac, grams, cents, ids.length)
-      e.kg[job.step] += grams
+      e.kg[job.step] = (e.kg[job.step] ?? 0) + grams
       e.jobs += 1
     }
   }
@@ -102,14 +108,14 @@ export function summarize(jobs, rates) {
       amount,
       exact: fracValue(e.frac),
       jobs: e.jobs,
-      kg: { 1: e.kg[1] / 1000, 2: e.kg[2] / 1000, 3: e.kg[3] / 1000 },
+      kg: gramsToKg(e.kg),
     }
   }
   return {
     byEmployee: out,
     total,
     exactTotal: fracValue(totalFrac),
-    kg: { 1: kg[1] / 1000, 2: kg[2] / 1000, 3: kg[3] / 1000 },
+    kg: gramsToKg(kg),
     missingRate,
   }
 }
@@ -167,7 +173,7 @@ export function waNumber(phone) {
 
 // Teks slip untuk satu pegawai: rincian per pekerjaan dan total periode.
 // dateText: (yyyy-MM-dd) => teks tanggal pendek.
-export function buildSlip({ name, employeeId, periodText, jobs, rates, dateText }) {
+export function buildSlip({ name, employeeId, periodText, jobs, rates, steps = DEFAULT_STEPS, dateText }) {
   const mine = jobs
     .filter((j) => j.employee_ids?.includes(employeeId))
     .sort((a, b) => (a.work_date === b.work_date ? a.step - b.step : a.work_date < b.work_date ? -1 : 1))
@@ -175,7 +181,7 @@ export function buildSlip({ name, employeeId, periodText, jobs, rates, dateText 
     const fee = jobFee(j, rates)
     const n = j.employee_ids.length
     const share = n > 1 ? ` ÷ ${n} org` : ''
-    return `• ${dateText(j.work_date)} Step ${j.step} ${formatKg(j.kg)}${share}: ${formatRp(fee.perWorker)}`
+    return `• ${dateText(j.work_date)} ${stepLabel(j.step, steps)} ${formatKg(j.kg)}${share}: ${formatRp(fee.perWorker)}`
   })
   const total = summarize(mine, rates).byEmployee[employeeId]?.amount ?? 0
   return [

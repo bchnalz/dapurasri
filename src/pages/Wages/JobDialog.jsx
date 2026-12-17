@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
-import { STEPS, cleanDecimalInput, formatRp, jobFee, parseDecimal } from '@/lib/wages'
+import { DEFAULT_STEPS, cleanDecimalInput, formatRp, jobFee, parseDecimal } from '@/lib/wages'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,7 +14,7 @@ const blank = (date) => ({ work_date: date, step: '3', kg: '', employee_ids: [],
 // Satu pekerjaan = tanggal, step, kg, dan siapa saja yang mengerjakan.
 // Dirender ulang (key baru) setiap dibuka, jadi isian awal cukup dari useState.
 // Kalau dua orang mengerjakan kg masing-masing secara terpisah, catat sebagai dua pekerjaan.
-export function JobDialog({ open, onOpenChange, job, defaultDate, employees, rates, onSaved }) {
+export function JobDialog({ open, onOpenChange, job, defaultDate, employees, rates, steps = DEFAULT_STEPS, onSaved }) {
   const [form, setForm] = useState(() =>
     job
       ? { work_date: job.work_date, step: String(job.step), kg: Number(job.kg).toLocaleString('id-ID', { maximumFractionDigits: 3, useGrouping: false }), employee_ids: job.employee_ids, notes: job.notes ?? '' }
@@ -71,11 +71,11 @@ export function JobDialog({ open, onOpenChange, job, defaultDate, employees, rat
             <ToggleGroup
               type="single"
               variant="outline"
-              className="grid grid-cols-3"
+              className={steps.length > 3 ? 'grid grid-cols-2' : 'grid grid-cols-3'}
               value={form.step}
               onValueChange={(v) => v && set({ step: v })}
             >
-              {STEPS.map((s) => (
+              {steps.filter((s) => s.active !== false || String(s.step) === form.step).map((s) => (
                 <ToggleGroupItem key={s.step} value={String(s.step)} className="h-auto min-h-14 flex-col rounded-2xl px-2 py-2 leading-tight">
                   <span>Step {s.step}</span>
                   <span className="text-xs font-medium opacity-80">{s.label}</span>

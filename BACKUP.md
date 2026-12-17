@@ -1,5 +1,16 @@
 # Backup database dapurasri
 
+## Cara termudah: tombol di aplikasi
+
+Buka aplikasi (versi Vercel), ketuk avatar/akun di kanan atas (di laptop: kotak akun di kiri bawah), lalu **Backup data (Excel)**. Tunggu sebentar, file `backup-dapurasri-<tanggal>_<jam>.xlsx` akan terunduh ke HP atau laptop.
+
+- Sheet **Ringkasan** berisi jumlah baris tiap tabel dan status OK/GAGAL. Sheet lainnya satu per tabel, berisi semua baris.
+- Daftar tabel ada di `src/lib/backupTables.js`. Kalau ada tabel baru, tambahkan di sana (`npm test` akan gagal kalau lupa).
+- Simpan file ini di Google Drive pribadi atau flashdisk. Isinya data usaha, jangan dibagikan.
+- Akun login (Authentication → Users) tidak ikut, karena aplikasi tidak boleh memegang kunci admin. Untuk itu pakai skrip di bawah.
+
+## Cara lengkap dari komputer (untuk developer)
+
 Skrip `scripts/backup-db.mjs` menyalin **semua tabel** di Supabase (penjualan, pembelian, master, upah, dan tabel baru apa pun) ke komputer Anda, plus daftar akun login. Daftar tabel dibaca langsung dari Supabase, jadi tabel baru otomatis ikut.
 
 > **Penting:** repo ini **publik**. Hasil backup berisi data usaha dan email akun. Folder `backups/` sudah diabaikan git, jadi jangan pernah memindahkannya ke tempat lain di dalam repo atau meng-upload-nya ke GitHub. Simpan di Google Drive pribadi atau flashdisk.

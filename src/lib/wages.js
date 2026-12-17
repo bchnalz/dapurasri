@@ -20,6 +20,11 @@ export function stepLabel(step, steps = DEFAULT_STEPS) {
   return steps.find((s) => Number(s.step) === Number(step))?.label ?? `Step ${step}`
 }
 
+// Satuan tarif step ('kg', 'kotak', ...). Kolom work_jobs.kg menyimpan jumlah dalam satuan ini.
+export function stepUnit(step, steps = DEFAULT_STEPS) {
+  return steps.find((s) => Number(s.step) === Number(step))?.unit || 'kg'
+}
+
 // Nomor step berikutnya untuk step baru.
 export const nextStepNumber = (steps) => steps.reduce((m, s) => Math.max(m, Number(s.step)), 0) + 1
 
@@ -158,7 +163,11 @@ export function formatRp(v) {
 }
 
 export function formatKg(v) {
-  return `${(Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: 3 })} kg`
+  return formatQty(v, 'kg')
+}
+
+export function formatQty(v, unit = 'kg') {
+  return `${(Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: 3 })} ${unit}`
 }
 
 // --- Slip WhatsApp ---
@@ -171,24 +180,38 @@ export function waNumber(phone) {
   return digits
 }
 
-// Teks slip untuk satu pegawai: rincian per pekerjaan dan total periode.
-// dateText: (yyyy-MM-dd) => teks tanggal pendek.
-export function buildSlip({ name, employeeId, periodText, jobs, rates, steps = DEFAULT_STEPS, dateText }) {
+// Rincian slip satu pegawai: baris per pekerjaan (urut tanggal) dan total yang dibayar.
+export function slipData({ employeeId, jobs, rates, steps = DEFAULT_STEPS }) {
   const mine = jobs
     .filter((j) => j.employee_ids?.includes(employeeId))
     .sort((a, b) => (a.work_date === b.work_date ? a.step - b.step : a.work_date < b.work_date ? -1 : 1))
   const lines = mine.map((j) => {
     const fee = jobFee(j, rates)
-    const n = j.employee_ids.length
-    const share = n > 1 ? ` ÷ ${n} org` : ''
-    return `• ${dateText(j.work_date)} ${stepLabel(j.step, steps)} ${formatKg(j.kg)}${share}: ${formatRp(fee.perWorker)}`
+    return {
+      date: j.work_date,
+      step: Number(j.step),
+      label: stepLabel(j.step, steps),
+      qty: Number(j.kg),
+      unit: stepUnit(j.step, steps),
+      rate: fee.rate,
+      workers: j.employee_ids.length,
+      fee: fee.perWorker,
+    }
   })
   const total = summarize(mine, rates).byEmployee[employeeId]?.amount ?? 0
+  return { lines, total }
+}
+
+// Teks slip untuk WhatsApp. dateText: (yyyy-MM-dd) => teks tanggal pendek.
+export function buildSlip({ name, employeeId, periodText, jobs, rates, steps = DEFAULT_STEPS, dateText }) {
+  const { lines, total } = slipData({ employeeId, jobs, rates, steps })
   return [
     `*Slip upah produksi*`,
     `${name} · ${periodText}`,
     '',
-    ...lines,
+    ...lines.map(
+      (l) => `• ${dateText(l.date)} ${l.label} ${formatQty(l.qty, l.unit)}${l.workers > 1 ? ` ÷ ${l.workers} org` : ''}: ${formatRp(l.fee)}`
+    ),
     '',
     `*Total: ${formatRp(total)}*`,
   ].join('\n')

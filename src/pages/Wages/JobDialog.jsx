@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
-import { DEFAULT_STEPS, cleanDecimalInput, formatRp, jobFee, parseDecimal } from '@/lib/wages'
+import { DEFAULT_STEPS, stepUnit, cleanDecimalInput, formatRp, jobFee, parseDecimal } from '@/lib/wages'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -25,10 +25,11 @@ export function JobDialog({ open, onOpenChange, job, defaultDate, employees, rat
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
   const choices = employees.filter((e) => e.active || form.employee_ids.includes(e.id))
   const kg = parseDecimal(form.kg)
+  const unit = stepUnit(form.step, steps)
   const fee = jobFee({ work_date: form.work_date, step: Number(form.step), kg: kg || 0, employee_ids: form.employee_ids }, rates)
 
   async function save(addAnother) {
-    if (!(kg > 0)) return toast.error('Isi berat dalam kg')
+    if (!(kg > 0)) return toast.error(`Isi jumlah dalam ${unit}`)
     if (form.employee_ids.length === 0) return toast.error('Pilih siapa yang mengerjakan')
     if (fee.missingRate) return toast.error(`Belum ada tarif step ${form.step} untuk tanggal ini`)
     setSaving(true)
@@ -84,7 +85,7 @@ export function JobDialog({ open, onOpenChange, job, defaultDate, employees, rat
             </ToggleGroup>
           </div>
           <div>
-            <Label className="mb-2" htmlFor="job-kg">Berat (kg)</Label>
+            <Label className="mb-2" htmlFor="job-kg">{unit === 'kg' ? 'Berat (kg)' : `Jumlah (${unit})`}</Label>
             <Input
               id="job-kg"
               type="text"
@@ -126,7 +127,7 @@ export function JobDialog({ open, onOpenChange, job, defaultDate, employees, rat
             ) : (
               <>
                 <span className="block text-muted-foreground">
-                  {kg > 0 ? `${kg.toLocaleString('id-ID')} kg × ${formatRp(fee.rate)} = ${formatRp(fee.total)}` : `Tarif ${formatRp(fee.rate)}/kg`}
+                  {kg > 0 ? `${kg.toLocaleString('id-ID')} ${unit} × ${formatRp(fee.rate)} = ${formatRp(fee.total)}` : `Tarif ${formatRp(fee.rate)}/${unit}`}
                 </span>
                 {form.employee_ids.length > 0 && kg > 0 && (
                   <span className="mt-0.5 block font-bold text-teal">

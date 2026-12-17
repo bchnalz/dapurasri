@@ -4,7 +4,7 @@ import { id as localeId } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { DEFAULT_STEPS, formatRp, nextStepNumber, parseRupiah, rateFor, stepLabel } from '@/lib/wages'
+import { DEFAULT_STEPS, stepUnit, formatRp, nextStepNumber, parseRupiah, rateFor, stepLabel } from '@/lib/wages'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -55,13 +55,14 @@ export default function WageRates() {
     () => steps.filter((s) => s.active !== false).map((s) => ({ ...s, rate: rateFor(rates, s.step, now) })),
     [steps, rates, now]
   )
-  const perKgTotal = current.reduce((s, c) => s + (c.rate ?? 0), 0)
+  const perKgTotal = current.filter((c) => stepUnit(c.step, steps) === 'kg').reduce((s, c) => s + (c.rate ?? 0), 0)
 
   function openForm(step) {
     setForm({
       isNew: false,
       step: step.step,
       label: step.label,
+      unit: stepUnit(step.step, steps),
       currentRate: step.rate,
       rate: step.rate == null ? '' : Number(step.rate).toLocaleString('id-ID'),
       from: today(),
@@ -70,7 +71,7 @@ export default function WageRates() {
   }
 
   function openNewStep() {
-    setForm({ isNew: true, step: nextStepNumber(steps), label: '', currentRate: null, rate: '', from: today() })
+    setForm({ isNew: true, step: nextStepNumber(steps), label: '', unit: 'kg', currentRate: null, rate: '', from: today() })
     setDialogOpen(true)
   }
 
@@ -78,10 +79,11 @@ export default function WageRates() {
     e.preventDefault()
     const rate = parseRupiah(form.rate)
     if (!(rate >= 0)) {
-      toast.error('Isi tarif per kg')
+      toast.error('Isi tarif')
       return
     }
     const label = form.label.trim()
+    const unit = form.unit.trim().toLowerCase() || 'kg'
     if (!label) {
       toast.error('Isi nama step')
       return
@@ -89,9 +91,13 @@ export default function WageRates() {
     setSaving(true)
     let error = null
     if (form.isNew) {
-      ;({ error } = await supabase.from('wage_steps').insert({ step: form.step, label }))
-    } else if (label !== stepLabel(form.step, steps)) {
-      ;({ error } = await supabase.from('wage_steps').update({ label }).eq('step', form.step))
+      // Kolom unit baru ada setelah wage_steps_unit_migration.sql; kirim hanya bila bukan kg.
+      ;({ error } = await supabase.from('wage_steps').insert(unit === 'kg' ? { step: form.step, label } : { step: form.step, label, unit }))
+    } else {
+      const patch = {}
+      if (label !== stepLabel(form.step, steps)) patch.label = label
+      if (unit !== stepUnit(form.step, steps)) patch.unit = unit
+      if (Object.keys(patch).length) ({ error } = await supabase.from('wage_steps').update(patch).eq('step', form.step))
     }
     // Simpan tarif bila nilainya berubah, atau tanggal berlakunya diganti (mis. dimundurkan).
     if (!error && (rate !== Number(form.currentRate) || form.from !== today())) {
@@ -121,7 +127,7 @@ export default function WageRates() {
       <PageHeader
         back="/master"
         title="Tarif upah"
-        subtitle="Upah per kg untuk tiap step produksi."
+        subtitle="Upah per satuan (kg, kotak, ...) untuk tiap step produksi."
         actions={
           <Button onClick={openNewStep}>
             <Plus className="h-4 w-4" />
@@ -144,7 +150,7 @@ export default function WageRates() {
                     <span className="block text-xs text-muted-foreground">{c.label}</span>
                   </span>
                   <span className="ml-auto font-bold tabular-nums text-teal">
-                    {c.rate == null ? 'Belum ada' : `${formatRp(c.rate)}/kg`}
+                    {c.rate == null ? 'Belum ada' : `${formatRp(c.rate)}/${stepUnit(c.step, steps)}`}
                   </span>
                   <Button variant="outline" size="sm" onClick={() => openForm(c)} aria-label={`Ubah tarif step ${c.step}`}>
                     Ubah
@@ -153,7 +159,7 @@ export default function WageRates() {
               ))}
             </ul>
             <p className="mt-2 text-sm text-muted-foreground">
-              Satu kg yang selesai semua step: <span className="font-semibold text-foreground">{formatRp(perKgTotal)}</span>
+              Satu kg yang selesai semua step ber-satuan kg: <span className="font-semibold text-foreground">{formatRp(perKgTotal)}</span>
               {' '}({formatRp(perKgTotal * 15)} per 15 kg). Fee tiap step dibagi rata ke semua yang mengerjakannya.
             </p>
           </section>
@@ -164,7 +170,7 @@ export default function WageRates() {
               {rates.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 py-1.5 pl-4 pr-1.5">
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">Step {r.step} · {formatRp(r.rate_per_kg)}/kg</span>
+                    <span className="block text-sm font-semibold">Step {r.step} · {formatRp(r.rate_per_kg)}/{stepUnit(r.step, steps)}</span>
                     <span className="block text-xs text-muted-foreground">Mulai {fmtDate(r.effective_from)}</span>
                   </span>
                   <Button
@@ -205,7 +211,32 @@ export default function WageRates() {
               />
             </div>
             <div>
-              <Label className="mb-2" htmlFor="rate-value">Tarif per kg (Rp)</Label>
+              <Label className="mb-2">Satuan</Label>
+              <div className="flex flex-wrap items-center gap-2">
+                {['kg', 'kotak'].map((u) => (
+                  <button
+                    key={u}
+                    type="button"
+                    aria-pressed={form.unit === u}
+                    onClick={() => setForm((f) => ({ ...f, unit: u }))}
+                    className={`h-11 rounded-full border px-4 text-sm font-semibold transition-colors ${
+                      form.unit === u ? 'border-transparent bg-mint text-teal' : 'border-input bg-card text-muted-foreground hover:bg-secondary'
+                    }`}
+                  >
+                    {u}
+                  </button>
+                ))}
+                <Input
+                  aria-label="Satuan lain"
+                  placeholder="lainnya, mis. pcs"
+                  className="w-40"
+                  value={['kg', 'kotak'].includes(form.unit) ? '' : form.unit}
+                  onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div>
+              <Label className="mb-2" htmlFor="rate-value">Tarif per {form.unit || 'satuan'} (Rp)</Label>
               <Input
                 id="rate-value"
                 type="text"

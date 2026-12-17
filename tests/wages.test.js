@@ -87,3 +87,21 @@ test('step tambahan (Frozen) dihitung dengan aturan yang sama', async () => {
   const jan = summarize(jobs.filter((j) => j.work_date.startsWith('2026-01')), rates)
   assert.equal(jan.byEmployee.A.amount, 1416667)
 })
+
+test('satuan per step dan data slip', async () => {
+  const { stepUnit, formatQty, slipData, buildSlip } = await import('../src/lib/wages.js')
+  const steps = [{ step: 3, label: 'Goreng + packing', unit: 'kg' }, { step: 4, label: 'Frozen', unit: 'kotak' }]
+  assert.equal(stepUnit(4, steps), 'kotak')
+  assert.equal(stepUnit(1), 'kg')
+  assert.equal(formatQty(12, 'kotak'), '12 kotak')
+  const rates = [...data.rates, { step: 4, rate_per_kg: 2000, effective_from: '2026-01-01' }]
+  const js = [
+    { work_date: '2026-03-02', step: 4, kg: 30, employee_ids: ['A', 'F'] },
+    { work_date: '2026-03-01', step: 3, kg: 5, employee_ids: ['A', 'B', 'F'] },
+  ]
+  const d = slipData({ employeeId: 'A', jobs: js, rates, steps })
+  assert.equal(d.lines[0].date, '2026-03-01')
+  assert.deepEqual(d.lines[1], { date: '2026-03-02', step: 4, label: 'Frozen', qty: 30, unit: 'kotak', rate: 2000, workers: 2, fee: 30000 })
+  assert.equal(d.total, 71667)
+  assert.match(buildSlip({ name: 'A', employeeId: 'A', periodText: 'x', jobs: js, rates, steps, dateText: (s) => s }), /Frozen 30 kotak ÷ 2 org: Rp 30\.000/)
+})

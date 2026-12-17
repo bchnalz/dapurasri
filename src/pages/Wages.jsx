@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
 import { toast } from 'sonner'
-import { ChevronLeft, ChevronRight, Lock, MessageCircle, Plus, Trash2, Wallet } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Lock, MessageCircle, Plus, Settings, Trash2, Wallet } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { buildSlip, formatKg, formatRp, jobFee, monthRange, shiftRange, stepLabel, summarize, waNumber, weekRange } from '@/lib/wages'
 import { Button } from '@/components/ui/button'
@@ -163,10 +163,19 @@ export default function Wages() {
         title="Upah produksi"
         subtitle="Fee per kg tiap step, dibagi rata ke yang mengerjakan."
         actions={
-          <Button className="hidden lg:inline-flex" onClick={openNew}>
-            <Plus className="h-4 w-4" />
-            Catat pekerjaan
-          </Button>
+          <>
+            <Link
+              to="/master/wage-rates"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-semibold transition-colors hover:bg-mint-50"
+            >
+              <Settings className="h-4 w-4" aria-hidden="true" />
+              Atur tarif
+            </Link>
+            <Button className="hidden lg:inline-flex" onClick={openNew}>
+              <Plus className="h-4 w-4" />
+              Catat pekerjaan
+            </Button>
+          </>
         }
       />
 

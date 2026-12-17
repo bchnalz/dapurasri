@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, ClipboardList, Database, HandCoins, Home, LogOut, Moon, Receipt, Sun } from 'lucide-react'
+import { BadgePercent, BarChart3, ClipboardList, Database, HandCoins, Home, LogOut, Moon, Receipt, Sun } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Logo } from '@/components/common/Logo'
 import { useAuth } from '@/contexts/AuthContext'
@@ -55,6 +55,10 @@ function AccountSheet({ open, onOpenChange, email }) {
           </div>
         </DialogHeader>
         <div className="flex flex-col gap-1">
+          <Link to="/master/wage-rates" className={row} onClick={() => onOpenChange(false)}>
+            <BadgePercent className="h-5 w-5 text-muted-foreground" />
+            Pengaturan tarif upah
+          </Link>
           <button type="button" className={row} onClick={toggle}>
             {isDark ? <Sun className="h-5 w-5 text-muted-foreground" /> : <Moon className="h-5 w-5 text-muted-foreground" />}
             {isDark ? 'Tema terang' : 'Tema gelap'}
@@ -111,7 +115,7 @@ function Sidebar({ email, onAccount }) {
         <Avatar email={email} />
         <span className="min-w-0">
           <span className="block truncate text-sm font-bold text-foreground">{email ?? 'Akun'}</span>
-          <span className="block text-xs text-muted-foreground">Tema & keluar</span>
+          <span className="block text-xs text-muted-foreground">Pengaturan & keluar</span>
         </span>
       </button>
     </aside>
@@ -175,7 +179,7 @@ export function AppLayout() {
         <Link to="/dashboard" aria-label="Beranda">
           <Logo />
         </Link>
-        <button type="button" onClick={() => setAccountOpen(true)} aria-label="Akun, tema, dan keluar" className="rounded-full">
+        <button type="button" onClick={() => setAccountOpen(true)} aria-label="Akun, pengaturan, dan keluar" className="rounded-full">
           <Avatar email={email} />
         </button>
       </header>

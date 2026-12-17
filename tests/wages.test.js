@@ -1,0 +1,61 @@
+// Jalankan: npm test
+// Mencocokkan hitungan aplikasi dengan angka final pemilik untuk Jan–Mar 2026.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { summarize, jobFee, rateFor, weekRange, monthRange, shiftRange } from '../src/lib/wages.js'
+
+const data = JSON.parse(readFileSync(new URL('../supabase/seed/upah-2026-q1.json', import.meta.url)))
+const jobs = data.jobs.map((j) => ({ work_date: j.date, step: j.step, kg: j.kg, employee_ids: j.workers }))
+
+for (const [month, expected] of Object.entries(data.expected)) {
+  test(`total upah ${month} sama dengan hitungan pemilik`, () => {
+    const s = summarize(jobs.filter((j) => j.work_date.startsWith(month)), data.rates)
+    assert.equal(s.missingRate, false)
+    for (const name of data.employees) {
+      assert.equal(s.byEmployee[name]?.amount ?? 0, expected[name], `${month} ${name}`)
+    }
+    assert.equal(Math.round(s.exactTotal * 100) / 100, expected.total)
+  })
+}
+
+test('volume kg per step sesuai handoff', () => {
+  const kg = (m) => summarize(jobs.filter((j) => j.work_date.startsWith(m)), data.rates).kg
+  assert.deepEqual(kg('2026-01'), { 1: 75, 2: 75, 3: 36.5 })
+  assert.deepEqual(kg('2026-02'), { 1: 70.85, 2: 70.85, 3: 153.7 })
+  assert.deepEqual(kg('2026-03'), { 1: 17.4, 2: 17.4, 3: 5.5 })
+})
+
+test('step 3 dibagi rata: 5 kg oleh 3 orang = Rp 41.667 per orang', () => {
+  const job = { work_date: '2026-02-02', step: 3, kg: 5, employee_ids: ['A', 'B', 'F'] }
+  assert.equal(jobFee(job, data.rates).total, 125000)
+  assert.equal(summarize([job], data.rates).byEmployee.A.amount, 41667)
+})
+
+test('tarif mengikuti tanggal berlaku', () => {
+  const rates = [...data.rates, { step: 3, rate_per_kg: 30000, effective_from: '2026-04-01' }]
+  assert.equal(rateFor(rates, 3, '2026-03-31'), 25000)
+  assert.equal(rateFor(rates, 3, '2026-04-01'), 30000)
+  assert.equal(rateFor(rates, 1, '2025-12-31'), null)
+  const s = summarize([{ work_date: '2025-12-31', step: 1, kg: 1, employee_ids: ['A'] }], rates)
+  assert.equal(s.missingRate, true)
+})
+
+test('periode minggu (Senin–Minggu) dan bulan', () => {
+  assert.deepEqual(weekRange('2026-02-01'), { start: '2026-01-26', end: '2026-02-01' })
+  assert.deepEqual(weekRange('2026-02-02'), { start: '2026-02-02', end: '2026-02-08' })
+  assert.deepEqual(monthRange('2026-02-14'), { start: '2026-02-01', end: '2026-02-28' })
+  assert.deepEqual(shiftRange('month', monthRange('2026-01-10'), 1), { start: '2026-02-01', end: '2026-02-28' })
+  assert.deepEqual(shiftRange('week', weekRange('2026-02-02'), -1), { start: '2026-01-26', end: '2026-02-01' })
+})
+
+test('slip WA berisi rincian dan total yang sama dengan rekap', async () => {
+  const { buildSlip, waNumber } = await import('../src/lib/wages.js')
+  const feb = jobs.filter((j) => j.work_date.startsWith('2026-02'))
+  const slip = buildSlip({ name: 'F', employeeId: 'F', periodText: 'Februari 2026', jobs: feb, rates: data.rates, dateText: (d) => d })
+  assert.match(slip, /Total: Rp 1\.471\.958/)
+  assert.match(slip, /2026-02-02 Step 3 5 kg ÷ 3 org: Rp 41\.667/)
+  assert.equal(waNumber('0812-3456 789'), '628123456789')
+  assert.equal(waNumber('+62 812'), '62812')
+  assert.equal(waNumber(''), null)
+})

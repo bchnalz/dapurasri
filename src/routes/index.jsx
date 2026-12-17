@@ -14,6 +14,9 @@ const PaymentMethods = lazy(() => import('@/pages/master/PaymentMethods'))
 const Transactions = lazy(() => import('@/pages/Transactions'))
 const Orders = lazy(() => import('@/pages/Orders'))
 const Master = lazy(() => import('@/pages/Master'))
+const Wages = lazy(() => import('@/pages/Wages'))
+const Employees = lazy(() => import('@/pages/master/Employees'))
+const WageRates = lazy(() => import('@/pages/master/WageRates'))
 const Reports = lazy(() => import('@/pages/Reports'))
 const SalesReports = lazy(() => import('@/pages/reports/SalesReports'))
 const ExpenseReports = lazy(() => import('@/pages/reports/ExpenseReports'))
@@ -52,7 +55,10 @@ export const router = createBrowserRouter([
           { path: 'master/products', element: page(Products) },
           { path: 'master/categories', element: page(Categories) },
           { path: 'master/payment-methods', element: page(PaymentMethods) },
+          { path: 'master/employees', element: page(Employees) },
+          { path: 'master/wage-rates', element: page(WageRates) },
           { path: 'transactions', element: page(Transactions) },
+          { path: 'wages', element: page(Wages) },
           { path: 'orders', element: page(Orders) },
           // Backward-compatible entrypoint (redirect / landing)
           { path: 'reports', element: page(Reports) },

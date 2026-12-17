@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, ClipboardList, Database, Home, LogOut, Moon, Receipt, Sun } from 'lucide-react'
+import { BarChart3, ClipboardList, Database, HandCoins, Home, LogOut, Moon, Receipt, Sun } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Logo } from '@/components/common/Logo'
 import { useAuth } from '@/contexts/AuthContext'
@@ -10,6 +10,7 @@ const nav = [
   { to: '/dashboard', label: 'Beranda', icon: Home },
   { to: '/transactions', label: 'Transaksi', icon: Receipt },
   { to: '/orders', label: 'Pesanan', icon: ClipboardList },
+  { to: '/wages', label: 'Upah', icon: HandCoins },
   { to: '/reports', label: 'Laporan', icon: BarChart3 },
   { to: '/master', label: 'Master', icon: Database },
 ]

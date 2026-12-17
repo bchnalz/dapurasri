@@ -298,7 +298,7 @@ export function OrderEntryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto" compact>
+      <DialogContent className="sm:max-w-xl" compact>
         <DialogHeader>
           <DialogTitle>
             {isEditing
@@ -315,7 +315,7 @@ export function OrderEntryDialog({
           <div className="space-y-4">
             {/* Customer search */}
             <div className="space-y-1.5">
-              <Label className="text-[11px] font-medium text-muted-foreground tracking-wide uppercase">
+              <Label className="mb-2">
                 Nama Pemesan
               </Label>
               <div className="relative" ref={dropdownRef}>
@@ -379,7 +379,7 @@ export function OrderEntryDialog({
             {/* Dates */}
             <div className="flex items-end gap-3">
               <div className="flex-1 space-y-1.5">
-                <Label className="text-[11px] font-medium text-muted-foreground tracking-wide uppercase">
+                <Label className="mb-2">
                   Tanggal Pesanan
                 </Label>
                 <div className="flex h-9 w-full items-center rounded-md border border-input bg-muted px-3 py-2 text-sm cursor-not-allowed opacity-60">
@@ -392,7 +392,7 @@ export function OrderEntryDialog({
                 </div>
               </div>
               <div className="flex-1 space-y-1.5">
-                <Label className="text-[11px] font-medium text-muted-foreground tracking-wide uppercase">
+                <Label className="mb-2">
                   Target Selesai
                 </Label>
                 <DatePicker
@@ -405,7 +405,7 @@ export function OrderEntryDialog({
 
             {/* Add item */}
             <div className="space-y-1.5">
-              <Label className="text-[11px] font-medium text-muted-foreground tracking-wide uppercase">
+              <Label className="mb-2">
                 Tambah Barang
               </Label>
               <div className="flex flex-wrap items-center gap-2">
@@ -480,7 +480,7 @@ export function OrderEntryDialog({
 
             {/* Items list */}
             <div className="space-y-1.5">
-              <Label className="text-[11px] font-medium text-muted-foreground tracking-wide uppercase">
+              <Label className="mb-2">
                 Daftar Barang
               </Label>
               <div
@@ -529,11 +529,11 @@ export function OrderEntryDialog({
                               type="button"
                               variant="ghost"
                               size="icon"
-                              className="h-7 w-7 transition-colors duration-100"
+                              className="h-10 w-10"
                               onClick={() => removeItem(i)}
                               aria-label="Hapus baris"
                             >
-                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                              <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                           </td>
                         </tr>

@@ -102,7 +102,7 @@ export function SalesDetailDialog({ open, onOpenChange, transactionId, onEdit, o
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Detail Penjualan</DialogTitle>
         </DialogHeader>
@@ -153,9 +153,9 @@ export function SalesDetailDialog({ open, onOpenChange, transactionId, onEdit, o
             </div>
 
             {/* Total */}
-            <div className="flex items-center justify-between rounded-xl bg-green-50 px-4 py-3">
-              <span className="text-sm text-green-800">Total</span>
-              <span className="text-lg font-bold text-green-700">Rp {Number(transaction.total).toLocaleString('id-ID')}</span>
+            <div className="flex items-center justify-between rounded-2xl bg-pemasukan-soft px-4 py-3">
+              <span className="text-sm font-semibold text-pemasukan">Total</span>
+              <span className="text-lg font-extrabold tabular-nums text-pemasukan">Rp {Number(transaction.total).toLocaleString('id-ID')}</span>
             </div>
           </div>
         ) : (

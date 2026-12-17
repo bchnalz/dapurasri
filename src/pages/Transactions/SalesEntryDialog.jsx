@@ -235,7 +235,7 @@ export function SalesEntryDialog({ open, onOpenChange, editingTransaction, retur
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto" compact>
+      <DialogContent className="sm:max-w-xl" compact>
         <DialogHeader>
           <DialogTitle>
             {editingTransaction ? 'Edit Penjualan' : 'Entri Penjualan Baru'}
@@ -430,11 +430,11 @@ export function SalesEntryDialog({ open, onOpenChange, editingTransaction, retur
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7"
+                                className="h-10 w-10"
                                 onClick={() => removeItem(i)}
                                 aria-label="Hapus baris"
                               >
-                                <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                                <Trash2 className="h-4 w-4 text-destructive" />
                               </Button>
                             </td>
                           </tr>
@@ -446,9 +446,9 @@ export function SalesEntryDialog({ open, onOpenChange, editingTransaction, retur
               )}
             </div>
 
-            <div className="flex items-center justify-between rounded-xl bg-green-50 px-4 py-3">
-              <span className="text-sm text-green-800">Total</span>
-              <span className="text-base font-bold text-green-700">Rp {total.toLocaleString('id-ID')}</span>
+            <div className="flex items-center justify-between rounded-2xl bg-pemasukan-soft px-4 py-3">
+              <span className="text-sm font-semibold text-pemasukan">Total</span>
+              <span className="text-base font-extrabold tabular-nums text-pemasukan">Rp {total.toLocaleString('id-ID')}</span>
             </div>
             </div>
           </>

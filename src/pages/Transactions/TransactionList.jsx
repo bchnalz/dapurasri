@@ -1,36 +1,14 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
 import { id } from 'date-fns/locale'
-import { Eye, ChevronLeft, ChevronRight, ChevronRight as Arrow, Plus, Copy } from 'lucide-react'
+import { Eye, ChevronLeft, ChevronRight, Plus, Copy, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
-import { LoadingSpinner } from '@/components/common/LoadingSpinner'
-
-function useAnimatedNumber(target, duration = 500) {
-  const [display, setDisplay] = useState(target)
-  const rafRef = useRef(null)
-  const startRef = useRef({ value: target, time: 0 })
-
-  useEffect(() => {
-    const from = display
-    if (from === target) return
-    startRef.current = { value: from, time: performance.now() }
-
-    function tick(now) {
-      const elapsed = now - startRef.current.time
-      const progress = Math.min(elapsed / duration, 1)
-      const eased = 1 - Math.pow(1 - progress, 3)
-      setDisplay(Math.round(startRef.current.value + (target - startRef.current.value) * eased))
-      if (progress < 1) rafRef.current = requestAnimationFrame(tick)
-    }
-
-    rafRef.current = requestAnimationFrame(tick)
-    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current) }
-  }, [target, duration])
-
-  return display
-}
+import { PageSkeleton } from '@/components/common/LoadingSpinner'
+import { PageHeader } from '@/components/common/PageHeader'
+import { useAnimatedNumber } from '@/hooks/useAnimatedNumber'
+import { cn } from '@/lib/utils'
 
 export function TransactionList({
   refreshKey,
@@ -168,108 +146,90 @@ export function TransactionList({
 
   const isSales = (row) => row._type === 'sales'
 
+  const monthLabel = month ? format(month, 'MMMM yyyy', { locale: id }) : '—'
+
   return (
     <>
-      {/* Sticky header */}
-      <div className="sticky -top-3 md:-top-5 z-10 pb-3 -mx-3 md:-mx-5 px-3 md:px-5 -mt-3 md:-mt-5 pt-3 md:pt-5 bg-background/85 backdrop-blur-xl border-b border-border shadow-sm">
-        <h2 className="text-base font-semibold text-center mb-1">Transaksi</h2>
-
-        {/* Desktop action buttons */}
-        <div className="hidden lg:flex items-center justify-center gap-1.5 mb-2">
-          <Button size="sm" onClick={onAddSales} className="h-7 gap-1 bg-green-600 hover:bg-green-700 text-white text-xs">
-            <Plus className="h-3 w-3" />
-            Pemasukan
-          </Button>
-          <Button size="sm" onClick={onAddPurchase} className="h-7 gap-1 bg-red-600 hover:bg-red-700 text-white text-xs">
-            <Plus className="h-3 w-3" />
-            Pengeluaran
-          </Button>
-          <Button size="sm" onClick={onCustomInvoice} className="h-7 gap-1 bg-blue-600 hover:bg-blue-700 text-white text-xs">
-            <Copy className="h-3 w-3" />
-            Custom
-          </Button>
-        </div>
-
-        {/* Month navigator */}
-        <div className="flex items-center justify-center gap-1">
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={goPrev} disabled={!hasPrev}>
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="text-sm font-medium capitalize min-w-[120px] text-center">
-            {month ? format(month, 'MMMM yyyy', { locale: id }) : '—'}
-          </span>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={goNext} disabled={!hasNext}>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-
-        {/* Monthly summary */}
-        <div className="flex items-center justify-center gap-6 mt-1">
-          <div className="text-center">
-            <p className="text-[11px] text-muted-foreground">Pemasukan</p>
-            <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">+ Rp {animatedSales.toLocaleString('id-ID')}</p>
+      <PageHeader
+        title="Transaksi"
+        subtitle="Pemasukan dan pengeluaran per bulan."
+        actions={
+          <div className="hidden items-center gap-2 lg:flex">
+            <Button onClick={onAddSales}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Pemasukan
+            </Button>
+            <Button variant="secondary" onClick={onAddPurchase}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Pengeluaran
+            </Button>
+            <Button variant="ghost" onClick={onCustomInvoice}>
+              <Copy className="h-4 w-4" aria-hidden="true" />
+              Custom invoice
+            </Button>
           </div>
-          <div className="h-8 w-px bg-border" />
-          <div className="text-center">
-            <p className="text-[11px] text-muted-foreground">Pengeluaran</p>
-            <p className="text-base font-bold text-rose-600 dark:text-rose-400">- Rp {animatedPurchases.toLocaleString('id-ID')}</p>
+        }
+      />
+
+      {/* Ringkasan bulan */}
+      <section aria-label="Ringkasan bulan" className="card mb-4 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <Button variant="ghost" size="icon" onClick={goPrev} disabled={!hasPrev} aria-label="Bulan sebelumnya">
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          <p className="text-base font-extrabold capitalize text-teal" aria-live="polite">{monthLabel}</p>
+          <Button variant="ghost" size="icon" onClick={goNext} disabled={!hasNext} aria-label="Bulan berikutnya">
+            <ChevronRight className="h-5 w-5" />
+          </Button>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-pemasukan-soft px-3 py-2.5">
+            <p className="text-xs font-semibold text-pemasukan">Pemasukan</p>
+            <p className="text-lg font-extrabold tabular-nums text-pemasukan">Rp {animatedSales.toLocaleString('id-ID')}</p>
+          </div>
+          <div className="rounded-xl bg-pengeluaran-soft px-3 py-2.5">
+            <p className="text-xs font-semibold text-pengeluaran">Pengeluaran</p>
+            <p className="text-lg font-extrabold tabular-nums text-pengeluaran">Rp {animatedPurchases.toLocaleString('id-ID')}</p>
           </div>
         </div>
-      </div>
+      </section>
 
       {loading ? (
-        <div className="flex items-center justify-center py-8">
-          <LoadingSpinner />
+        <PageSkeleton rows={4} />
+      ) : merged.length === 0 ? (
+        <div className="card px-5 py-10 text-center">
+          <p className="font-bold text-teal">Belum ada transaksi bulan ini</p>
+          <p className="mt-1 text-sm text-muted-foreground">Tekan tombol Catat untuk menambah pemasukan atau pengeluaran.</p>
         </div>
       ) : (
       <>
       {/* Desktop table */}
-      <div className="hidden lg:block rounded-xl border-2 border-border overflow-x-auto bg-card shadow-sm" data-theme-table>
-        <table className="w-full text-xs">
+      <div className="card hidden overflow-hidden lg:block" data-theme-table>
+        <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border">
-              <th className="w-1 p-0" />
-              <th className="text-left p-2 font-medium">Tanggal</th>
-              <th className="text-left p-2 font-medium">Keterangan</th>
-              <th className="text-left p-2 font-medium">Kategori</th>
-              <th className="text-right p-2 font-medium whitespace-nowrap">Jumlah</th>
-              <th className="w-12 p-2" />
+            <tr className="border-b text-left text-xs font-semibold uppercase tracking-wide">
+              <th className="px-4 py-3">Tanggal</th>
+              <th className="px-4 py-3">Keterangan</th>
+              <th className="px-4 py-3">Kategori</th>
+              <th className="px-4 py-3 text-right">Jumlah</th>
+              <th className="w-14 px-2 py-3"><span className="sr-only">Aksi</span></th>
             </tr>
           </thead>
           <tbody>
-            {merged.length === 0 && (
-              <tr>
-                <td colSpan={6} className="text-center text-muted-foreground py-6">
-                  Belum ada data
-                </td>
-              </tr>
-            )}
             {merged.map((row) => (
-              <tr
-                key={`${row._type}-${row.id}`}
-                className="border-b last:border-0 transition-colors hover:bg-muted/30"
-              >
-                <td className={`w-1 p-0 ${isSales(row) ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-rose-500 dark:bg-rose-400'}`} />
-                <td className="p-2 whitespace-nowrap">
+              <tr key={`${row._type}-${row.id}`} className="border-b transition-colors last:border-0">
+                <td className="whitespace-nowrap px-4 py-2.5 tabular-nums text-muted-foreground">
                   {format(new Date(row.transaction_date), 'dd MMM yyyy', { locale: id })}
                 </td>
-                <td className="p-2 max-w-[200px] truncate" title={description(row)}>
+                <td className="max-w-[260px] truncate px-4 py-2.5 font-medium" title={description(row)}>
                   {description(row)}
                 </td>
-                <td className="p-2">
-                  {category(row)}
+                <td className="px-4 py-2.5 text-muted-foreground">{category(row)}</td>
+                <td className={cn('whitespace-nowrap px-4 py-2.5 text-right font-bold tabular-nums', isSales(row) ? 'text-pemasukan' : 'text-pengeluaran')}>
+                  {isSales(row) ? '+ ' : '− '}Rp {row._amount.toLocaleString('id-ID')}
                 </td>
-                <td className={`p-2 text-right whitespace-nowrap font-medium ${isSales(row) ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                  {isSales(row) ? '+ ' : '- '}Rp {row._amount.toLocaleString('id-ID')}
-                </td>
-                <td className="p-2 flex justify-end">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleDetail(row)}
-                    aria-label="Detail"
-                    title="Detail"
-                  >
+                <td className="px-2 py-1 text-right">
+                  <Button variant="ghost" size="icon" onClick={() => handleDetail(row)} aria-label={`Detail ${description(row)}`}>
                     <Eye className="h-4 w-4" />
                   </Button>
                 </td>
@@ -280,49 +240,45 @@ export function TransactionList({
       </div>
 
       {/* Mobile list */}
-      <div className="lg:hidden divide-y divide-border/70 overflow-hidden">
-        {merged.length === 0 && (
-          <p className="text-center text-xs text-muted-foreground py-6">Belum ada data</p>
-        )}
+      <ul className="card divide-y divide-border overflow-hidden lg:hidden">
         {merged.map((row, i) => (
-          <button
-            key={`${row._type}-${row.id}`}
-            type="button"
-            className="animate-card-in w-full text-left px-1 py-2.5 overflow-hidden transition-colors active:bg-muted/40"
-            style={{ animationDelay: `${i * 60}ms` }}
-            onClick={() => handleDetail(row)}
-          >
-            <div className="flex items-center justify-between min-w-0">
-              <span className="text-[11px] text-muted-foreground shrink-0">
-                {format(new Date(row.transaction_date), 'dd MMM yyyy', { locale: id })}
-              </span>
-              <span className={`text-sm font-semibold shrink-0 ${isSales(row) ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                {isSales(row) ? '+ ' : '- '}Rp {row._amount.toLocaleString('id-ID')}
-              </span>
-            </div>
-            <div className="flex items-center justify-between mt-0.5 min-w-0">
-              <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
-                {row._type === 'purchase' && (
-                  <span className="shrink-0 rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
-                    {categories[row.category_id] ?? '-'}
-                  </span>
+          <li key={`${row._type}-${row.id}`}>
+            <button
+              type="button"
+              className="animate-card-in flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-mint-50"
+              style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
+              onClick={() => handleDetail(row)}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'grid h-10 w-10 shrink-0 place-items-center rounded-full',
+                  isSales(row) ? 'bg-pemasukan-soft text-pemasukan' : 'bg-pengeluaran-soft text-pengeluaran'
                 )}
-                <span className="text-xs text-muted-foreground truncate">
-                  {description(row)}
+              >
+                {isSales(row) ? <ArrowDownLeft className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{description(row)}</span>
+                <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="tabular-nums">{format(new Date(row.transaction_date), 'dd MMM', { locale: id })}</span>
+                  {row._type === 'purchase' && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">{categories[row.category_id] ?? '-'}</span>
+                    </>
+                  )}
                 </span>
-              </div>
-              <Arrow className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 ml-1" />
-            </div>
-          </button>
+              </span>
+              <span className={cn('shrink-0 text-sm font-bold tabular-nums', isSales(row) ? 'text-pemasukan' : 'text-pengeluaran')}>
+                {isSales(row) ? '+' : '−'}Rp {row._amount.toLocaleString('id-ID')}
+              </span>
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
 
-      {/* Item count */}
-      {merged.length > 0 && (
-        <p className="text-xs text-muted-foreground mt-2 text-center">
-          {merged.length} transaksi
-        </p>
-      )}
+      <p className="mt-3 text-center text-xs text-muted-foreground">{merged.length} transaksi</p>
       </>
       )}
     </>

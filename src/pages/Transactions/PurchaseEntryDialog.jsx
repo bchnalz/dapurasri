@@ -198,7 +198,7 @@ export function PurchaseEntryDialog({ open, onOpenChange, editingRow, onSuccess 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" compact>
+      <DialogContent className="sm:max-w-2xl" compact>
         <DialogHeader>
           <DialogTitle>
             {editingRow ? 'Edit Pembelian' : 'Entri Pembelian Baru'}
@@ -369,11 +369,11 @@ export function PurchaseEntryDialog({ open, onOpenChange, editingRow, onSuccess 
                                   type="button"
                                   variant="ghost"
                                   size="icon"
-                                  className="h-7 w-7"
+                                  className="h-10 w-10"
                                   onClick={() => removeItem(i)}
                                   aria-label="Hapus baris"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                                  <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
                               </td>
                             </tr>

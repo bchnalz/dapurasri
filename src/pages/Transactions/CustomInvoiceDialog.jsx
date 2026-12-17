@@ -143,7 +143,7 @@ export function CustomInvoiceDialog({ open, onOpenChange, returnPayload, onConsu
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto" compact>
+      <DialogContent className="sm:max-w-xl" compact>
         <DialogHeader>
           <DialogTitle>Custom Invoice</DialogTitle>
         </DialogHeader>
@@ -292,7 +292,7 @@ export function CustomInvoiceDialog({ open, onOpenChange, returnPayload, onConsu
                                     updateCustomPrice(i, val)
                                   }}
                                   onFocus={(e) => e.target.select()}
-                                  className="h-7 w-24 text-xs text-center"
+                                  className="h-10 w-24 rounded-lg px-2 text-center md:h-10"
                                 />
                               </div>
                             </td>
@@ -304,11 +304,11 @@ export function CustomInvoiceDialog({ open, onOpenChange, returnPayload, onConsu
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7"
+                                className="h-10 w-10"
                                 onClick={() => removeItem(i)}
                                 aria-label="Hapus baris"
                               >
-                                <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                                <Trash2 className="h-4 w-4 text-destructive" />
                               </Button>
                             </td>
                           </tr>
@@ -320,9 +320,9 @@ export function CustomInvoiceDialog({ open, onOpenChange, returnPayload, onConsu
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl bg-green-50 px-4 py-3">
-              <span className="text-sm text-green-800">Total</span>
-              <span className="text-base font-bold text-green-700">Rp {total.toLocaleString('id-ID')}</span>
+            <div className="flex items-center justify-between rounded-2xl bg-pemasukan-soft px-4 py-3">
+              <span className="text-sm font-semibold text-pemasukan">Total</span>
+              <span className="text-base font-extrabold tabular-nums text-pemasukan">Rp {total.toLocaleString('id-ID')}</span>
             </div>
           </>
         )}

@@ -1,87 +1,113 @@
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
 @plugin "tailwindcss-animate";
 
-/* Warm teal/emerald theme – Dapurasri */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================
+   Dapurasri · palet "teal & salmon" (selaras dengan JAM)
+   Warna merek dasar dipakai langsung (teal, salmon, mint, ...),
+   token semantik (primary, muted, ...) dipakai komponen ui/.
+   ============================================================ */
 @theme {
-  /* ========================================
-     CUSTOMIZE THESE COLORS
-     ======================================== */
+  /* Brand */
+  --color-teal: #0f4953;
+  --color-teal-700: #0b3940;
+  --color-teal-50: #e7f0f1;
+  --color-salmon: #f98e6e;
+  --color-salmon-600: #e8714f;
+  --color-salmon-700: #b4492a; /* teks koral di permukaan terang (5.3:1) */
+  --color-mint: #cbf5ef;
+  --color-mint-50: #e9fbf8;
+  --color-cream: #f9fcfb;
+  --color-blush: #ffcfd2;
+  --color-ink: #0f2a2f;
+  --color-on-salmon: #0f2a2f; /* teks di atas salmon, tetap gelap di kedua mode */
+  --color-madu: #fdf0d2;
+  --color-madu-700: #8a5a00;
 
-  /* Main page background (behind everything) */
-  --color-background: hsl(0 0% 100%);
+  /* Arti uang: masuk = hijau tua, keluar = koral tua (keduanya >= 4.5:1 di putih) */
+  --color-pemasukan: #146b5a;
+  --color-pemasukan-soft: #e7f6f1;
+  --color-pengeluaran: #b4492a;
+  --color-pengeluaran-soft: #ffe9e4;
 
-  /* Sidebar background */
-  --color-sidebar: hsl(168 30% 97%);
-  --color-sidebar-foreground: hsl(180 15% 15%);
+  /* Semantic tokens (light) */
+  --color-background: var(--color-cream);
+  --color-foreground: var(--color-ink);
+  --color-sidebar: #ffffff;
+  --color-sidebar-foreground: var(--color-ink);
+  --color-card: #ffffff;
+  --color-card-foreground: var(--color-ink);
+  --color-popover: #ffffff;
+  --color-popover-foreground: var(--color-ink);
+  --color-primary: var(--color-teal);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--color-teal-50);
+  --color-secondary-foreground: var(--color-teal);
+  --color-muted: var(--color-teal-50);
+  --color-muted-foreground: #526a6f;
+  --color-accent: var(--color-mint);
+  --color-accent-foreground: var(--color-teal);
+  --color-destructive: var(--color-salmon-700);
+  --color-destructive-foreground: #ffffff;
+  --color-border: #dbe6e7;
+  --color-input: #cfdddf;
+  --color-ring: var(--color-teal);
+  --color-table-header: var(--color-teal-50);
+  --color-table-header-foreground: var(--color-teal);
+  --color-table-row-hover: var(--color-mint-50);
+  --color-table-line: #e3ecec;
 
-  /* Card/panel backgrounds */
-  --color-card: hsl(0 0% 100%);
-  --color-card-foreground: hsl(180 15% 15%);
-
-  /* ========================================
-     SUPPORTING COLORS (adjust if needed)
-     ======================================== */
-
-  --color-foreground: hsl(180 15% 15%);
-  --color-primary: hsl(168 76% 36%);
-  --color-primary-foreground: hsl(0 0% 100%);
-  --color-secondary: hsl(168 45% 92%);
-  --color-secondary-foreground: hsl(168 60% 20%);
-  --color-muted: hsl(168 25% 94%);
-  --color-muted-foreground: hsl(180 10% 42%);
-  --color-accent: hsl(168 50% 88%);
-  --color-accent-foreground: hsl(168 60% 18%);
-  --color-destructive: hsl(0 72% 48%);
-  --color-destructive-foreground: hsl(0 0% 100%);
-  --color-border: hsl(168 20% 88%);
-  --color-input: hsl(168 20% 90%);
-  --color-ring: hsl(168 76% 36%);
-  --color-popover: hsl(0 0% 100%);
-  --color-popover-foreground: hsl(180 15% 15%);
-  --color-table-header: hsl(168 45% 92%);
-  --color-table-header-foreground: hsl(168 60% 20%);
-  --color-table-row-hover: hsl(168 30% 96%);
-  --color-table-line: hsl(168 20% 86%);
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Mode gelap: palet yang sama, digelapkan (teal malam). */
 .dark {
-  /* Dark brown style */
-  --color-background: hsl(24 20% 10%);
-  --color-foreground: hsl(34 28% 90%);
-
-  --color-sidebar: hsl(24 24% 13%);
-  --color-sidebar-foreground: hsl(34 26% 90%);
-
-  --color-card: hsl(24 22% 14%);
-  --color-card-foreground: hsl(34 28% 90%);
-
-  --color-primary: hsl(29 52% 44%);
-  --color-primary-foreground: hsl(32 30% 96%);
-  --color-secondary: hsl(24 16% 22%);
-  --color-secondary-foreground: hsl(34 26% 90%);
-  --color-muted: hsl(24 14% 18%);
-  --color-muted-foreground: hsl(31 14% 68%);
-  --color-accent: hsl(24 18% 24%);
-  --color-accent-foreground: hsl(34 24% 92%);
-
-  --color-destructive: hsl(0 72% 58%);
-  --color-destructive-foreground: hsl(0 0% 100%);
-
-  --color-border: hsl(24 12% 28%);
-  --color-input: hsl(24 12% 22%);
-  --color-ring: hsl(29 52% 44%);
-  --color-popover: hsl(24 22% 14%);
-  --color-popover-foreground: hsl(34 28% 90%);
-
-  --color-table-header: hsl(24 18% 20%);
-  --color-table-header-foreground: hsl(34 28% 90%);
-  --color-table-row-hover: hsl(24 16% 18%);
-  --color-table-line: hsl(24 12% 26%);
+  --color-background: #0b1f23;
+  --color-foreground: #e3f1f0;
+  --color-sidebar: #0f282d;
+  --color-sidebar-foreground: #e3f1f0;
+  --color-card: #10292e;
+  --color-card-foreground: #e3f1f0;
+  --color-popover: #10292e;
+  --color-popover-foreground: #e3f1f0;
+  --color-primary: #cbf5ef;
+  --color-primary-foreground: #0b3940;
+  --color-secondary: #173a40;
+  --color-secondary-foreground: #cbf5ef;
+  --color-muted: #173a40;
+  --color-muted-foreground: #9db8bb;
+  --color-accent: #1d4a51;
+  --color-accent-foreground: #e9fbf8;
+  --color-destructive: #ff9d85;
+  --color-destructive-foreground: #2a0f08;
+  --color-border: #21434a;
+  --color-input: #2a535a;
+  --color-ring: #cbf5ef;
+  --color-table-header: #173a40;
+  --color-table-header-foreground: #cbf5ef;
+  --color-table-row-hover: #143238;
+  --color-table-line: #21434a;
+  --color-pemasukan: #6fd8bf;
+  --color-pemasukan-soft: #12393a;
+  --color-pengeluaran: #ffa58c;
+  --color-pengeluaran-soft: #3a2420;
+  --color-teal: #cbf5ef;
+  --color-teal-50: #173a40;
+  --color-mint: #1d4a51;
+  --color-mint-50: #143238;
+  --color-madu: #3a3018;
+  --color-madu-700: #f4cf7c;
+  --color-blush: #3a2426;
+  --color-salmon-700: #ffa58c;
+  --color-ink: #e3f1f0;
 }
 
 html {
-  font-size: 15px;
   min-height: 100%;
+  overscroll-behavior-y: none;
 }
 
 html,
@@ -91,48 +117,41 @@ body,
   min-height: 100dvh;
 }
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--color-primary) 45%, transparent) transparent;
-}
-
-*::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--color-primary) 45%, transparent);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in oklab, var(--color-primary) 65%, transparent);
-  background-clip: padding-box;
-}
-
 body {
   margin: 0;
-  min-height: 100vh;
-  min-height: 100dvh;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   background: var(--color-background);
   color: var(--color-foreground);
+  caret-color: var(--color-salmon-600);
+  accent-color: var(--color-primary);
 }
 
-button:not(:disabled):active {
-  transform: translateY(1px);
-  filter: brightness(0.95);
+p,
+h1,
+h2,
+h3 {
+  text-wrap: pretty;
 }
 
-/* Themed table headers */
+::selection {
+  background: var(--color-mint);
+  color: var(--color-teal-700);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-primary) 35%, transparent) transparent;
+}
+
+/* Fokus keyboard memakai warna palet (field punya ring sendiri). */
+:where(a, button, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-salmon-600);
+  outline-offset: 3px;
+}
+
+/* Tabel bertema */
 [data-theme-table] thead tr {
   background: var(--color-table-header);
   color: var(--color-table-header-foreground);
@@ -146,21 +165,34 @@ button:not(:disabled):active {
   background: var(--color-table-row-hover);
 }
 
-/* Prevent iOS Safari auto-zoom on input focus (requires >= 16px) */
-@media screen and (max-width: 767px) {
-  input,
-  select,
+/* iOS Safari men-zoom halaman jika field < 16px saat fokus. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
   textarea,
+  select,
   [role="combobox"] {
-    font-size: 16px !important;
+    font-size: max(16px, 1rem);
   }
 }
 
-/* Smooth collapsible panel animation */
+/* Input tanggal native (iOS) mengabaikan padding & lebar minimum. */
+input[type="date"],
+input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  display: block;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
+/* Panel lipat */
 .collapsible-content {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 250ms ease-out, opacity 200ms ease-out;
+  transition: grid-template-rows 320ms var(--ease-out-expo), opacity 220ms ease-out;
   opacity: 0;
 }
 .collapsible-content[data-open="true"] {
@@ -171,93 +203,142 @@ button:not(:disabled):active {
   overflow: hidden;
 }
 
-/* Safe area for bottom nav on notched devices */
-.safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+@utility safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
 }
 
-/* Mobile card-list item entrance */
-@keyframes card-slide-up {
+/* ---------- Gerak: blur dissolve ----------
+   Konten datang buram lalu fokus. Tanpa fill-mode "forwards" supaya filter
+   tidak tertinggal dan menjadi containing block bagi elemen position:fixed. */
+@keyframes dissolve-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise-in {
   from {
     opacity: 0;
     transform: translateY(6px);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
-.animate-card-in {
-  animation: card-slide-up 0.3s ease-out both;
+@keyframes breathe {
+  50% {
+    opacity: 0.55;
+  }
 }
 
-/* Staggered chip entrance (product summary badges) */
-@keyframes chip-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.9) translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
+.page-dissolve {
+  animation: dissolve-in 420ms var(--ease-out-expo) backwards;
+}
+.skeleton-in {
+  animation: dissolve-in 320ms 120ms var(--ease-out-expo) backwards, breathe 1.8s 440ms ease-in-out infinite;
+}
+@utility animate-dissolve {
+  animation: dissolve-in 320ms var(--ease-out-expo) backwards;
+}
+/* Nama lama tetap ada supaya halaman yang memakainya ikut gaya baru. */
+.animate-card-in,
+.animate-row-in,
+.animate-section-in {
+  animation: rise-in 360ms var(--ease-out-expo) backwards;
 }
 .animate-chip-in {
-  animation: chip-pop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: dissolve-in 320ms var(--ease-out-expo) backwards;
 }
-
-/* Table row entrance */
-@keyframes row-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.animate-row-in {
-  animation: row-fade-in 0.3s ease-out both;
-}
-
-/* FAB overlay backdrop */
 .fab-backdrop {
-  animation: fade-in 0.15s ease-out both;
-}
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  animation: fade-in 200ms ease-out backwards;
 }
 
-/* Smooth section reveal */
-@keyframes section-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* ---------- Tab bar mobile: pill aktif membuka label ---------- */
+.tab-pill {
+  transition:
+    background-color 360ms var(--ease-out-expo),
+    color 240ms ease;
 }
-.animate-section-in {
-  animation: section-reveal 0.4s ease-out both;
+.tab-label {
+  grid-template-columns: 0fr;
+  opacity: 0;
+  filter: blur(4px);
+  transition:
+    grid-template-columns 420ms var(--ease-out-expo),
+    opacity 220ms ease,
+    filter 300ms ease;
+}
+.tab-label[data-open] {
+  grid-template-columns: 1fr;
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    grid-template-columns 420ms var(--ease-out-expo),
+    opacity 320ms 80ms ease,
+    filter 360ms 60ms var(--ease-out-expo);
 }
 
-/* Smooth sonner toast enter / exit */
+/* ---------- Atas halaman mobile: sapuan mint ke blush ---------- */
+.atas-warna {
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--color-salmon) 45%, transparent), transparent 55%),
+    radial-gradient(90% 70% at 0% 10%, var(--color-mint), transparent 70%),
+    linear-gradient(90deg, var(--color-mint), var(--color-blush));
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+}
+.dark .atas-warna {
+  display: none;
+}
+
+/* Toast sonner */
 [data-sonner-toast] {
-  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
-              opacity 350ms cubic-bezier(0.22, 1, 0.36, 1),
-              height 400ms ease !important;
-}
-[data-sonner-toast][data-removed="true"] {
-  transition: transform 300ms cubic-bezier(0.4, 0, 1, 1),
-              opacity 200ms ease-out !important;
+  font-family: var(--font-sans);
+  border-radius: 1rem !important;
 }
 
-/* Calendar day picker reset */
+/* Kalender */
 .rdp-root {
   --rdp-accent-color: var(--color-primary);
   --rdp-accent-background-color: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Pertahankan perubahan status (opacity), buang blur dan gerak. */
+  .page-dissolve,
+  .animate-dissolve,
+  .animate-card-in,
+  .animate-row-in,
+  .animate-section-in,
+  .animate-chip-in {
+    animation: fade-in 180ms ease-out backwards;
+  }
+  .skeleton-in {
+    animation: fade-in 180ms 120ms ease-out backwards;
+  }
+  .tab-label,
+  .tab-label[data-open] {
+    transition: opacity 160ms ease;
+    filter: none;
+  }
+  .collapsible-content {
+    transition: opacity 160ms ease;
+  }
+}
+
+/* ---------- Utilitas komponen (dari JAM) ---------- */
+@utility card {
+  @apply rounded-2xl bg-card text-card-foreground shadow-[0_1px_0_rgba(15,73,83,0.06),0_8px_24px_-12px_rgba(15,73,83,0.25)];
+}
+@utility label-caps {
+  @apply text-xs font-semibold uppercase tracking-wide text-muted-foreground;
+}
+@utility chip {
+  @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold;
 }

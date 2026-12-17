@@ -9,7 +9,7 @@ const AlertDialogPortal = AlertDialogPrimitive.Portal
 function AlertDialogOverlay({ className, ...props }) {
   return (
     <AlertDialogPrimitive.Overlay
-      className={cn('fixed inset-0 z-50 bg-black/80', className)}
+      className={cn('fixed inset-0 z-50 bg-ink/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0', className)}
       {...props}
     />
   )
@@ -21,7 +21,7 @@ function AlertDialogContent({ className, ...props }) {
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
         className={cn(
-          'fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg sm:rounded-lg',
+          'fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-2.5rem)] max-w-md translate-x-[-50%] translate-y-[-50%] gap-5 rounded-3xl bg-card p-6 text-card-foreground shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-300',
           className
         )}
         {...props}
@@ -31,18 +31,18 @@ function AlertDialogContent({ className, ...props }) {
 }
 
 function AlertDialogHeader({ className, ...props }) {
-  return <div className={cn('flex flex-col space-y-2 text-center sm:text-left', className)} {...props} />
+  return <div className={cn('flex flex-col gap-2 text-left', className)} {...props} />
 }
 
 function AlertDialogFooter({ className, ...props }) {
   return (
-    <div className={cn('flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2', className)} {...props} />
+    <div className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)} {...props} />
   )
 }
 
 function AlertDialogTitle({ className, ...props }) {
   return (
-    <AlertDialogPrimitive.Title className={cn('text-lg font-semibold', className)} {...props} />
+    <AlertDialogPrimitive.Title className={cn('text-xl font-extrabold text-teal', className)} {...props} />
   )
 }
 

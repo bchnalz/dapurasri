@@ -13,6 +13,9 @@ dist
 .env.*
 !.env.example
 dist-ssr
+
+# Hasil backup database (berisi data pribadi, jangan di-commit)
+backups/
 *.local
 
 # Editor directories and files

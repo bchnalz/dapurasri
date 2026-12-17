@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BadgePercent, BarChart3, ClipboardList, Database, HandCoins, Home, LogOut, Moon, Receipt, Sun } from 'lucide-react'
+import { BadgePercent, BarChart3, ClipboardList, Database, Download, HandCoins, Home, Loader2, LogOut, Moon, Receipt, Sun } from 'lucide-react'
+import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Logo } from '@/components/common/Logo'
 import { useAuth } from '@/contexts/AuthContext'
@@ -39,6 +40,36 @@ function Avatar({ email, size = 'h-10 w-10' }) {
   )
 }
 
+function BackupButton({ className, email }) {
+  const [progress, setProgress] = useState(null)
+  async function run() {
+    setProgress('0')
+    try {
+      const { downloadBackup } = await import('@/lib/backup')
+      const { filename, total, failed } = await downloadBackup({
+        email,
+        onProgress: (n, all) => setProgress(`${n}/${all}`),
+      })
+      if (failed.length) {
+        toast.warning(`Backup terunduh, tapi ${failed.length} tabel gagal: ${failed.map((f) => f.name).join(', ')}. Lihat sheet Ringkasan.`, { duration: 10000 })
+      } else {
+        toast.success(`Backup terunduh: ${filename} (${total.toLocaleString('id-ID')} baris)`, { duration: 6000 })
+      }
+    } catch (e) {
+      toast.error(`Backup gagal: ${e.message}`)
+    } finally {
+      setProgress(null)
+    }
+  }
+  const busy = progress !== null
+  return (
+    <button type="button" className={className} onClick={run} disabled={busy} aria-busy={busy}>
+      {busy ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : <Download className="h-5 w-5 text-muted-foreground" />}
+      {busy ? `Menyiapkan backup… ${progress === '0' ? '' : progress}` : 'Backup data (Excel)'}
+    </button>
+  )
+}
+
 function AccountSheet({ open, onOpenChange, email }) {
   const { signOut } = useAuth()
   const { isDark, toggle } = useTheme()
@@ -59,6 +90,7 @@ function AccountSheet({ open, onOpenChange, email }) {
             <BadgePercent className="h-5 w-5 text-muted-foreground" />
             Pengaturan tarif upah
           </Link>
+          <BackupButton className={cn(row, 'disabled:opacity-70')} email={email} />
           <button type="button" className={row} onClick={toggle}>
             {isDark ? <Sun className="h-5 w-5 text-muted-foreground" /> : <Moon className="h-5 w-5 text-muted-foreground" />}
             {isDark ? 'Tema terang' : 'Tema gelap'}

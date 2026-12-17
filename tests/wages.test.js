@@ -59,3 +59,17 @@ test('slip WA berisi rincian dan total yang sama dengan rekap', async () => {
   assert.equal(waNumber('+62 812'), '62812')
   assert.equal(waNumber(''), null)
 })
+
+test('input angka gaya Indonesia', async () => {
+  const { parseDecimal, parseRupiah } = await import('../src/lib/wages.js')
+  assert.equal(parseDecimal('1,05'), 1.05)
+  assert.equal(parseDecimal('1.05'), 1.05)
+  assert.equal(parseDecimal('4'), 4)
+  assert.equal(parseDecimal('1.125,5'), 1125.5)
+  assert.equal(parseDecimal(',5'), 0.5)
+  assert.ok(Number.isNaN(parseDecimal('')))
+  assert.ok(Number.isNaN(parseDecimal('1,2,3')))
+  assert.equal(parseRupiah('15.000'), 15000)
+  assert.equal(parseRupiah('Rp 22.500'), 22500)
+  assert.equal(parseRupiah('15000'), 15000)
+})

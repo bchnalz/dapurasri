@@ -187,3 +187,23 @@ export function buildSlip({ name, employeeId, periodText, jobs, rates, dateText 
     `*Total: ${formatRp(total)}*`,
   ].join('\n')
 }
+
+// --- Input angka gaya Indonesia ---
+
+// Berat: "1,05" atau "1.05" → 1.05. Kalau ada koma, titik dianggap pemisah ribuan.
+// Hasil NaN bila bukan angka.
+export function parseDecimal(text) {
+  let s = String(text ?? '').trim().replace(/\s/g, '')
+  if (s === '') return NaN
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.')
+  return /^\d*\.?\d+$|^\d+\.$/.test(s) ? Number(s) : NaN
+}
+
+// Rupiah: "15.000", "15000", "Rp 15.000" → 15000. Koma dianggap desimal sen.
+export function parseRupiah(text) {
+  const s = String(text ?? '').replace(/[^\d,]/g, '').replace(',', '.')
+  return s === '' ? NaN : Number(s)
+}
+
+// Hanya izinkan karakter angka, koma, dan titik saat mengetik.
+export const cleanDecimalInput = (text) => String(text ?? '').replace(/[^\d.,]/g, '')

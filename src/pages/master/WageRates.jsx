@@ -4,7 +4,7 @@ import { id as localeId } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { STEPS, formatRp, rateFor } from '@/lib/wages'
+import { STEPS, formatRp, parseRupiah, rateFor } from '@/lib/wages'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -54,10 +54,15 @@ export default function WageRates() {
   const current = useMemo(() => STEPS.map((s) => ({ ...s, rate: rateFor(rates, s.step, now) })), [rates, now])
   const perKgTotal = current.reduce((s, c) => s + (c.rate ?? 0), 0)
 
+  function openForm(step, rate) {
+    setForm({ step: String(step), rate: rate == null ? '' : Number(rate).toLocaleString('id-ID'), from: today() })
+    setDialogOpen(true)
+  }
+
   async function save(e) {
     e.preventDefault()
-    const rate = Number(form.rate)
-    if (!(rate >= 0) || form.rate === '') {
+    const rate = parseRupiah(form.rate)
+    if (!(rate >= 0)) {
       toast.error('Isi tarif per kg')
       return
     }
@@ -89,12 +94,7 @@ export default function WageRates() {
         title="Tarif upah"
         subtitle="Upah per kg untuk tiap step produksi."
         actions={
-          <Button
-            onClick={() => {
-              setForm({ step: '1', rate: '', from: today() })
-              setDialogOpen(true)
-            }}
-          >
+          <Button onClick={() => openForm(1, null)}>
             <Plus className="h-4 w-4" />
             Tarif baru
           </Button>
@@ -114,9 +114,12 @@ export default function WageRates() {
                     <span className="block font-semibold">Step {c.step}</span>
                     <span className="block text-xs text-muted-foreground">{c.label}</span>
                   </span>
-                  <span className="font-bold tabular-nums text-teal">
+                  <span className="ml-auto font-bold tabular-nums text-teal">
                     {c.rate == null ? 'Belum ada' : `${formatRp(c.rate)}/kg`}
                   </span>
+                  <Button variant="outline" size="sm" onClick={() => openForm(c.step, c.rate)} aria-label={`Ubah tarif step ${c.step}`}>
+                    Ubah
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -175,12 +178,15 @@ export default function WageRates() {
               <Label className="mb-2" htmlFor="rate-value">Tarif per kg (Rp)</Label>
               <Input
                 id="rate-value"
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min="0"
-                step="any"
+                autoComplete="off"
+                placeholder="mis. 15.000"
                 value={form.rate}
-                onChange={(e) => setForm((f) => ({ ...f, rate: e.target.value }))}
+                onChange={(e) => {
+                  const n = parseRupiah(e.target.value)
+                  setForm((f) => ({ ...f, rate: Number.isNaN(n) ? '' : n.toLocaleString('id-ID') }))
+                }}
               />
             </div>
             <div>

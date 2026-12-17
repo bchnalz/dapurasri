@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
-import { STEPS, formatRp, jobFee } from '@/lib/wages'
+import { STEPS, cleanDecimalInput, formatRp, jobFee, parseDecimal } from '@/lib/wages'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -17,14 +17,14 @@ const blank = (date) => ({ work_date: date, step: '3', kg: '', employee_ids: [],
 export function JobDialog({ open, onOpenChange, job, defaultDate, employees, rates, onSaved }) {
   const [form, setForm] = useState(() =>
     job
-      ? { work_date: job.work_date, step: String(job.step), kg: String(job.kg), employee_ids: job.employee_ids, notes: job.notes ?? '' }
+      ? { work_date: job.work_date, step: String(job.step), kg: Number(job.kg).toLocaleString('id-ID', { maximumFractionDigits: 3, useGrouping: false }), employee_ids: job.employee_ids, notes: job.notes ?? '' }
       : blank(defaultDate)
   )
   const [saving, setSaving] = useState(false)
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
   const choices = employees.filter((e) => e.active || form.employee_ids.includes(e.id))
-  const kg = Number(form.kg)
+  const kg = parseDecimal(form.kg)
   const fee = jobFee({ work_date: form.work_date, step: Number(form.step), kg: kg || 0, employee_ids: form.employee_ids }, rates)
 
   async function save(addAnother) {
@@ -87,13 +87,12 @@ export function JobDialog({ open, onOpenChange, job, defaultDate, employees, rat
             <Label className="mb-2" htmlFor="job-kg">Berat (kg)</Label>
             <Input
               id="job-kg"
-              type="number"
+              type="text"
               inputMode="decimal"
-              min="0"
-              step="any"
-              placeholder="mis. 4,5"
+              autoComplete="off"
+              placeholder="mis. 1,05"
               value={form.kg}
-              onChange={(e) => set({ kg: e.target.value })}
+              onChange={(e) => set({ kg: cleanDecimalInput(e.target.value) })}
             />
           </div>
           <div>

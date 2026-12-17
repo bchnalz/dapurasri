@@ -23,17 +23,17 @@ const toggleGroupVariants = cva('inline-flex items-center', {
 })
 
 const toggleGroupItemVariants = cva(
-  'inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground',
+  'inline-flex items-center justify-center rounded-full text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-mint data-[state=on]:text-teal',
   {
     variants: {
       variant: {
-        default: 'bg-transparent hover:bg-accent/60 hover:text-foreground',
-        outline: 'border border-input bg-background hover:bg-accent/60 hover:text-foreground',
+        default: 'bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground',
+        outline: 'border border-input bg-card text-muted-foreground hover:bg-secondary hover:text-foreground',
       },
       size: {
-        default: 'h-9 px-3',
-        sm: 'h-8 px-2.5',
-        lg: 'h-10 px-4',
+        default: 'h-11 px-4',
+        sm: 'h-10 px-3.5',
+        lg: 'h-12 px-5',
       },
     },
     defaultVariants: {

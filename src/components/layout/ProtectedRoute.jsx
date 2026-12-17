@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { LoadingSpinner } from '@/components/common/LoadingSpinner'
 
 export function ProtectedRoute({ children }) {
   const { session, loading } = useAuth()
@@ -7,8 +8,8 @@ export function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-muted-foreground">Loading...</div>
+      <div className="grid min-h-dvh place-items-center">
+        <LoadingSpinner />
       </div>
     )
   }

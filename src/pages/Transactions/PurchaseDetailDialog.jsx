@@ -91,7 +91,7 @@ export function PurchaseDetailDialog({ open, onOpenChange, transactionId, onEdit
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Detail Pembelian</DialogTitle>
         </DialogHeader>
@@ -120,9 +120,9 @@ export function PurchaseDetailDialog({ open, onOpenChange, transactionId, onEdit
             </div>
 
             {/* Amount */}
-            <div className="flex items-center justify-between rounded-xl bg-red-50 px-4 py-3">
-              <span className="text-sm text-red-800">Jumlah</span>
-              <span className="text-lg font-bold text-red-700">Rp {Number(row.amount).toLocaleString('id-ID')}</span>
+            <div className="flex items-center justify-between rounded-2xl bg-pengeluaran-soft px-4 py-3">
+              <span className="text-sm font-semibold text-pengeluaran">Jumlah</span>
+              <span className="text-lg font-extrabold tabular-nums text-pengeluaran">Rp {Number(row.amount).toLocaleString('id-ID')}</span>
             </div>
           </div>
         ) : (

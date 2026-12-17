@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { format, startOfMonth, endOfMonth, subMonths } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import { toast } from 'sonner'
-import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, FileSpreadsheet, Filter, TrendingUp, TrendingDown } from 'lucide-react'
+import { FileSpreadsheet, Filter, TrendingUp, TrendingDown } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,40 +14,14 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/select'
-import { LoadingSpinner } from '@/components/common/LoadingSpinner'
-
-function useAnimatedNumber(target, duration = 500) {
-  const [display, setDisplay] = useState(target)
-  const rafRef = useRef(null)
-  const startRef = useRef({ value: target, time: 0 })
-
-  useEffect(() => {
-    const from = display
-    if (from === target) return
-    startRef.current = { value: from, time: performance.now() }
-
-    function tick(now) {
-      const elapsed = now - startRef.current.time
-      const progress = Math.min(elapsed / duration, 1)
-      const eased = 1 - Math.pow(1 - progress, 3)
-      setDisplay(Math.round(startRef.current.value + (target - startRef.current.value) * eased))
-      if (progress < 1) rafRef.current = requestAnimationFrame(tick)
-    }
-
-    rafRef.current = requestAnimationFrame(tick)
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current)
-    }
-  }, [target, duration])
-
-  return display
-}
+import { PageSkeleton } from '@/components/common/LoadingSpinner'
+import { PageHeader } from '@/components/common/PageHeader'
+import { useAnimatedNumber } from '@/hooks/useAnimatedNumber'
 
 /**
  * @param {{ mode: 'sales' | 'purchases' }} props
  */
 export function ReportBase({ mode }) {
-  const navigate = useNavigate()
   const isSales = mode === 'sales'
 
   const [products, setProducts] = useState([])
@@ -239,20 +212,8 @@ export function ReportBase({ mode }) {
   }
 
   const accent = isSales
-    ? {
-        iconBg: 'bg-green-100 text-green-700',
-        border: 'border-green-200/50',
-        text: 'text-green-700',
-        bar: 'bg-green-500',
-        emptyBg: 'bg-green-50 text-green-300',
-      }
-    : {
-        iconBg: 'bg-red-100 text-red-700',
-        border: 'border-red-200/50',
-        text: 'text-red-700',
-        bar: 'bg-red-500',
-        emptyBg: 'bg-red-50 text-red-300',
-      }
+    ? { text: 'text-pemasukan', soft: 'bg-pemasukan-soft text-pemasukan' }
+    : { text: 'text-pengeluaran', soft: 'bg-pengeluaran-soft text-pengeluaran' }
 
   const periodLabel = (() => {
     try {
@@ -265,43 +226,20 @@ export function ReportBase({ mode }) {
   })()
 
   return (
-    <div className="animate-section-in">
-      {/* Header */}
-      <div className="mb-5">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/reports')}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-all duration-200 hover:bg-muted hover:text-foreground active:scale-95"
-            aria-label="Kembali"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${accent.iconBg} transition-transform duration-300`}>
-            <TitleIcon className="h-5 w-5" />
-          </span>
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-            {hasSearched && periodLabel && (
-              <p className="text-xs text-muted-foreground mt-0.5 animate-chip-in">
-                {periodLabel}
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
+    <div>
+      <PageHeader back="/reports" title={title} subtitle={hasSearched && periodLabel ? periodLabel : 'Atur filter lalu tekan Terapkan.'} />
 
       {/* Filter panel */}
-      <div className="animate-card-in rounded-2xl border-2 border-border bg-card p-4 shadow-sm mb-6" style={{ animationDelay: '60ms' }}>
-        <div className="flex items-center gap-2 mb-3">
-          <Filter className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-medium text-muted-foreground">Filter</span>
+      <section aria-label="Filter laporan" className="card mb-5 p-4">
+        <div className="mb-3 flex items-center gap-2">
+          <Filter className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <span className="text-sm font-bold text-teal">Filter</span>
         </div>
 
-        <div className="flex flex-wrap gap-4 items-end">
+        <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-wrap lg:items-end lg:gap-4">
           {isSales && (
-            <div className="min-w-[180px]">
-              <Label className="block mb-1.5 text-xs font-medium text-muted-foreground">
+            <div className="col-span-2 lg:min-w-[200px]">
+              <Label className="mb-2">
                 Produk
               </Label>
               <Select value={productId} onValueChange={setProductId}>
@@ -318,8 +256,8 @@ export function ReportBase({ mode }) {
             </div>
           )}
 
-          <div className="min-w-[180px]">
-            <Label className="block mb-1.5 text-xs font-medium text-muted-foreground">
+          <div className="col-span-2 lg:min-w-[200px]">
+            <Label className="mb-2">
               Metode Pembayaran
             </Label>
             <Select value={paymentMethodId} onValueChange={setPaymentMethodId}>
@@ -335,8 +273,8 @@ export function ReportBase({ mode }) {
             </Select>
           </div>
 
-          <div className="min-w-[150px]">
-            <Label htmlFor="report-from" className="block mb-1.5 text-xs font-medium text-muted-foreground">
+          <div className="min-w-0 lg:min-w-[160px]">
+            <Label htmlFor="report-from" className="mb-2">
               Dari tanggal
             </Label>
             <Input
@@ -348,8 +286,8 @@ export function ReportBase({ mode }) {
             />
           </div>
 
-          <div className="min-w-[150px]">
-            <Label htmlFor="report-to" className="block mb-1.5 text-xs font-medium text-muted-foreground">
+          <div className="min-w-0 lg:min-w-[160px]">
+            <Label htmlFor="report-to" className="mb-2">
               Sampai tanggal
             </Label>
             <Input
@@ -361,40 +299,37 @@ export function ReportBase({ mode }) {
             />
           </div>
 
-          <div className="flex gap-2 pt-1">
-            <Button onClick={applyFilter} disabled={loading} className="gap-1.5 transition-all duration-200 active:scale-95">
+          <div className="col-span-2 flex gap-2 lg:pt-1">
+            <Button onClick={applyFilter} disabled={loading} className="flex-1 lg:flex-none">
               {loading ? 'Memuat...' : 'Terapkan'}
             </Button>
             <Button
               variant="outline"
               onClick={handleExportExcel}
               disabled={loading || rows.length === 0}
-              className="gap-1.5 transition-all duration-200 active:scale-95"
             >
               <FileSpreadsheet className="h-4 w-4" />
               Export
             </Button>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Content */}
       {loading ? (
-        <div className="flex justify-center py-16">
-          <LoadingSpinner />
-        </div>
+        <PageSkeleton rows={3} />
       ) : hasSearched ? (
         <>
           {/* Summary card */}
-          <div className="animate-card-in mb-5 max-w-xs" style={{ animationDelay: '80ms' }}>
-            <div className={`rounded-2xl border-2 ${accent.border} bg-card p-4 shadow-sm transition-shadow duration-300 hover:shadow-md`}>
-              <p className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
+          <div className="animate-card-in mb-4 lg:max-w-xs">
+            <div className="card p-4">
+              <p className="label-caps">
                 Total {isSales ? 'Penjualan' : 'Pengeluaran'}
               </p>
-              <p className={`text-2xl font-bold tracking-tight ${accent.text} mt-1 tabular-nums`}>
+              <p className={`mt-1 text-3xl font-extrabold tracking-tight tabular-nums ${accent.text}`}>
                 Rp {animatedTotal.toLocaleString('id-ID')}
               </p>
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {rows.length} transaksi
               </p>
             </div>
@@ -402,23 +337,21 @@ export function ReportBase({ mode }) {
 
           {/* Desktop table */}
           <div
-            className="hidden lg:block animate-card-in rounded-2xl border-2 border-border overflow-hidden bg-card shadow-sm"
-            style={{ animationDelay: '120ms' }}
+            className="card hidden overflow-hidden lg:block"
             data-theme-table
           >
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="w-1 p-0" />
-                  <th className="text-left p-3 text-xs font-semibold tracking-wide uppercase text-muted-foreground">Tanggal</th>
-                  <th className="text-left p-3 text-xs font-semibold tracking-wide uppercase text-muted-foreground">Keterangan</th>
-                  <th className="text-right p-3 text-xs font-semibold tracking-wide uppercase text-muted-foreground">Nominal</th>
+                  <th className="text-left p-3 text-xs font-semibold uppercase tracking-wide">Tanggal</th>
+                  <th className="text-left p-3 text-xs font-semibold uppercase tracking-wide">Keterangan</th>
+                  <th className="text-right p-3 text-xs font-semibold uppercase tracking-wide">Nominal</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="text-center text-muted-foreground py-10 text-sm">
+                    <td colSpan={3} className="text-center text-muted-foreground py-10 text-sm">
                       Tidak ada data untuk periode ini
                     </td>
                   </tr>
@@ -429,7 +362,6 @@ export function ReportBase({ mode }) {
                     className="animate-row-in border-b last:border-0 transition-colors hover:bg-muted/30"
                     style={{ animationDelay: `${i * 40}ms` }}
                   >
-                    <td className={`w-1 p-0 ${accent.bar}`} />
                     <td className="p-3 whitespace-nowrap text-sm">
                       {format(new Date(r.date), 'dd MMM yyyy', { locale: idLocale })}
                     </td>
@@ -446,7 +378,7 @@ export function ReportBase({ mode }) {
           </div>
 
           {/* Mobile card list */}
-          <div className="lg:hidden space-y-0 divide-y divide-gray-200">
+          <div className="card divide-y divide-border overflow-hidden lg:hidden">
             {rows.length === 0 && (
               <p className="text-center text-sm text-muted-foreground py-10">
                 Tidak ada data untuk periode ini
@@ -455,18 +387,18 @@ export function ReportBase({ mode }) {
             {rows.map((r, i) => (
               <div
                 key={i}
-                className="animate-card-in py-3 px-1"
-                style={{ animationDelay: `${i * 50}ms` }}
+                className="animate-card-in px-4 py-3"
+                style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     {format(new Date(r.date), 'dd MMM yyyy', { locale: idLocale })}
                   </span>
-                  <span className={`text-sm font-semibold tabular-nums ${accent.text}`}>
+                  <span className={`text-sm font-bold tabular-nums ${accent.text}`}>
                     Rp {r.amount.toLocaleString('id-ID')}
                   </span>
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5 truncate">{r.description}</p>
+                <p className="mt-0.5 truncate text-sm font-medium">{r.description}</p>
               </div>
             ))}
           </div>
@@ -478,9 +410,9 @@ export function ReportBase({ mode }) {
           )}
         </>
       ) : (
-        <div className="flex flex-col items-center justify-center py-16 text-center animate-section-in">
-          <div className={`flex h-16 w-16 items-center justify-center rounded-2xl ${accent.emptyBg} mb-4`}>
-            <TitleIcon className="h-8 w-8" />
+        <div className="card flex flex-col items-center px-5 py-10 text-center">
+          <div className={`mb-3 grid h-14 w-14 place-items-center rounded-full ${accent.soft}`}>
+            <TitleIcon className="h-6 w-6" aria-hidden="true" />
           </div>
           <p className="text-sm text-muted-foreground">
             Atur filter lalu tekan <span className="font-medium text-foreground">Terapkan</span> untuk melihat laporan.

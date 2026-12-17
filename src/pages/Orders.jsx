@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import {
   Plus,
@@ -6,9 +6,9 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
-  ChevronRight as Arrow,
   Package,
   ShoppingBag,
+  Search,
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
@@ -16,7 +16,10 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { LoadingSpinner } from '@/components/common/LoadingSpinner'
+import { PageSkeleton } from '@/components/common/LoadingSpinner'
+import { PageHeader } from '@/components/common/PageHeader'
+import { FabButton, FabDock, FabSpacer } from '@/components/common/Fab'
+import { useAnimatedNumber } from '@/hooks/useAnimatedNumber'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import {
   Dialog,
@@ -30,53 +33,10 @@ import { OrderEntryDialog } from './Orders/OrderEntryDialog'
 const PAGE_SIZE = 10
 
 const STATUS_CONFIG = {
-  pending: {
-    label: 'Menunggu',
-    className: 'bg-amber-100 text-amber-800 ring-1 ring-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/30',
-  },
-  proses: {
-    label: 'Diproses',
-    className: 'bg-sky-100 text-sky-800 ring-1 ring-sky-300 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-400/30',
-  },
-  selesai: {
-    label: 'Selesai',
-    className: 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/30',
-  },
-  batal: {
-    label: 'Dibatalkan',
-    className: 'bg-rose-100 text-rose-800 ring-1 ring-rose-300 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/30',
-  },
-}
-
-function useAnimatedNumber(target, duration = 500) {
-  const [display, setDisplay] = useState(target)
-  const rafRef = useRef(null)
-  const startRef = useRef({ value: target, time: 0 })
-
-  useEffect(() => {
-    const from = display
-    if (from === target) return
-    startRef.current = { value: from, time: performance.now() }
-
-    function tick(now) {
-      const elapsed = now - startRef.current.time
-      const progress = Math.min(elapsed / duration, 1)
-      const eased = 1 - Math.pow(1 - progress, 3)
-      setDisplay(
-        Math.round(
-          startRef.current.value + (target - startRef.current.value) * eased
-        )
-      )
-      if (progress < 1) rafRef.current = requestAnimationFrame(tick)
-    }
-
-    rafRef.current = requestAnimationFrame(tick)
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current)
-    }
-  }, [target, duration])
-
-  return display
+  pending: { label: 'Menunggu', className: 'bg-madu text-madu-700' },
+  proses: { label: 'Diproses', className: 'bg-mint text-teal' },
+  selesai: { label: 'Selesai', className: 'bg-pemasukan-soft text-pemasukan' },
+  batal: { label: 'Dibatalkan', className: 'bg-blush text-salmon-700' },
 }
 
 export default function Orders() {
@@ -295,285 +255,198 @@ export default function Orders() {
 
   return (
     <div>
-      {/* Sticky header */}
-      <div className="sticky -top-3 md:-top-5 z-10 pb-3 -mx-3 md:-mx-5 px-3 md:px-5 -mt-3 md:-mt-5 pt-3 md:pt-5 bg-background/85 backdrop-blur-xl border-b border-border shadow-sm">
-        <h2 className="text-base font-semibold text-center mb-1">Pesanan</h2>
-
-        {/* Desktop add button */}
-        <div className="hidden sm:flex items-center justify-center mb-1.5">
-          <Button
-            onClick={openCreate}
-            size="sm"
-            className="h-7 gap-1 text-xs"
-          >
-            <Plus className="h-3 w-3" />
-            Tambah Pesanan
+      <PageHeader
+        title="Pesanan"
+        subtitle="Pesanan masuk sebelum jadi transaksi."
+        actions={
+          <Button onClick={openCreate} className="hidden lg:inline-flex">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Tambah pesanan
           </Button>
-        </div>
+        }
+      />
 
-        {/* Total nominal */}
-        {!loading && orders.length > 0 && (
-          <div className="flex items-center justify-center mt-1 mb-1.5">
-            <div className="text-center">
-              <p className="text-[11px] text-muted-foreground">Total Nominal</p>
-              <p className="text-base font-bold tabular-nums text-primary">
-                Rp {animatedTotal.toLocaleString('id-ID')}
-              </p>
-            </div>
-          </div>
-        )}
+      {!loading && orders.length > 0 && (
+        <section aria-label="Ringkasan pesanan" className="card mb-4 p-4">
+          <p className="label-caps">Total nominal</p>
+          <p className="text-3xl font-extrabold tabular-nums tracking-tight text-teal">
+            Rp {animatedTotal.toLocaleString('id-ID')}
+          </p>
+          {productCounts.length > 0 && (
+            <>
+              <p className="label-caps mt-3 mb-2">Per produk · ketuk untuk lihat pemesan</p>
+              <div className="flex flex-wrap gap-2">
+                {productCounts.map(({ name, qty }, i) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => setSelectedProduct(name)}
+                    className="animate-chip-in inline-flex h-10 items-center gap-2 rounded-full bg-teal-50 pl-4 pr-1.5 text-sm font-semibold text-teal transition-colors hover:bg-mint active:scale-95"
+                    style={{ animationDelay: `${i * 40}ms` }}
+                  >
+                    {name}
+                    <span className="grid h-7 min-w-7 place-items-center rounded-full bg-card px-2 text-xs font-bold tabular-nums">
+                      {qty}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
-        {/* Product summary chips */}
-        {!loading && productCounts.length > 0 && (
-          <div className="flex flex-wrap justify-center gap-1.5 mb-2">
-            {productCounts.map(({ name, qty }, i) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => setSelectedProduct(name)}
-                className="animate-chip-in flex items-center gap-1 rounded-full ring-1 ring-border bg-card/80 px-2.5 py-0.5 cursor-pointer transition-all duration-200 hover:ring-primary/40 hover:bg-primary/5 hover:shadow-sm active:scale-95"
-                style={{ animationDelay: `${i * 40}ms` }}
-              >
-                <span className="text-[11px]">{name}</span>
-                <span className="text-[11px] font-bold tabular-nums text-primary">
-                  {qty}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Search */}
-        <div className="flex justify-center">
-          <Input
-            placeholder="Cari no. pesanan atau nama pemesan..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              setPage(0)
-            }}
-            className="max-w-sm transition-all duration-200 focus:max-w-md"
-          />
-        </div>
+      <div className="relative mb-4">
+        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input
+          type="search"
+          aria-label="Cari pesanan"
+          placeholder="Cari no. pesanan atau nama pemesan"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value)
+            setPage(0)
+          }}
+          className="pl-11 lg:max-w-md"
+        />
       </div>
 
-      {/* Mobile FAB — positioned above the bottom nav bar */}
-      <Button
-        onClick={openCreate}
-        size="icon"
-        className="sm:hidden fixed bottom-24 right-4 z-30 h-12 w-12 rounded-full shadow-lg transition-transform duration-200 active:scale-95"
-      >
-        <Plus className="h-5 w-5" />
-      </Button>
+      <FabDock>
+        <FabButton onClick={openCreate}>
+          <Plus className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+          Pesanan
+        </FabButton>
+      </FabDock>
 
       {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <LoadingSpinner />
+        <PageSkeleton rows={4} />
+      ) : paginated.length === 0 ? (
+        <div className="card px-5 py-10 text-center">
+          <p className="font-bold text-teal">{search ? 'Pesanan tidak ditemukan' : 'Belum ada pesanan'}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {search ? 'Coba kata kunci lain.' : 'Tekan tombol Pesanan untuk mencatat pesanan pertama.'}
+          </p>
         </div>
       ) : (
         <>
           {/* Desktop table */}
-          <div
-            className="hidden lg:block rounded-xl border-2 border-border overflow-x-auto bg-card shadow-sm"
-            data-theme-table
-          >
-            <table className="w-full text-xs">
+          <div className="card hidden overflow-hidden lg:block" data-theme-table>
+            <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left p-3 font-semibold text-xs tracking-wide">
-                    No. Pesanan
-                  </th>
-                  <th className="text-left p-3 font-semibold text-xs tracking-wide">
-                    Tanggal
-                  </th>
-                  <th className="text-left p-3 font-semibold text-xs tracking-wide">
-                    Nama Pemesan
-                  </th>
-                  <th className="text-left p-3 font-semibold text-xs tracking-wide">
-                    Pesanan
-                  </th>
-                  <th className="text-left p-3 font-semibold text-xs tracking-wide">
-                    Jumlah
-                  </th>
-                  <th className="text-right p-3 font-semibold text-xs tracking-wide">
-                    Nominal
-                  </th>
-                  <th className="text-left p-3 font-semibold text-xs tracking-wide">
-                    Status
-                  </th>
-                  <th className="w-20 p-3" />
+                <tr className="border-b text-left text-xs font-semibold uppercase tracking-wide">
+                  <th className="px-4 py-3">No. pesanan</th>
+                  <th className="px-4 py-3">Tanggal</th>
+                  <th className="px-4 py-3">Pemesan</th>
+                  <th className="px-4 py-3">Pesanan</th>
+                  <th className="px-4 py-3 text-right">Jumlah</th>
+                  <th className="px-4 py-3 text-right">Nominal</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-2 py-3"><span className="sr-only">Aksi</span></th>
                 </tr>
               </thead>
               <tbody>
-                {paginated.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={8}
-                      className="p-8 text-center text-muted-foreground"
-                    >
-                      Belum ada pesanan.
-                    </td>
-                  </tr>
-                ) : (
-                  paginated.map((order, i) => {
-                    const status =
-                      STATUS_CONFIG[order.status] ?? STATUS_CONFIG.pending
-                    return (
-                      <tr
-                        key={order.id}
-                        className="animate-row-in border-b last:border-0 transition-colors duration-150 hover:bg-muted/30"
-                        style={{ animationDelay: `${i * 30}ms` }}
-                      >
-                        <td className="p-3 whitespace-nowrap">
-                          <button
-                            type="button"
-                            className="font-mono text-xs font-medium text-primary underline underline-offset-2 transition-colors duration-150 hover:text-primary/70"
-                            onClick={() => setDetailOrder(order)}
+                {paginated.map((order) => {
+                  const status = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.pending
+                  return (
+                    <tr key={order.id} className="border-b transition-colors last:border-0">
+                      <td className="whitespace-nowrap px-4 py-2.5">
+                        <button
+                          type="button"
+                          className="font-semibold text-teal underline decoration-teal/30 underline-offset-4 hover:decoration-teal"
+                          onClick={() => setDetailOrder(order)}
+                        >
+                          {order.order_number ?? '-'}
+                        </button>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 tabular-nums text-muted-foreground">
+                        {format(new Date(order.order_date), 'dd MMM yyyy', { locale: localeId })}
+                      </td>
+                      <td className="px-4 py-2.5 font-medium">{order.customers?.name ?? '-'}</td>
+                      <td className="max-w-[220px] truncate px-4 py-2.5 text-muted-foreground">{formatItems(order)}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">{totalQuantity(order)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-bold tabular-nums">
+                        Rp {orderNominal(order).toLocaleString('id-ID')}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span className={cn('chip', status.className)}>{status.label}</span>
+                      </td>
+                      <td className="px-2 py-1">
+                        <div className="flex justify-end">
+                          <Button variant="ghost" size="icon" onClick={() => openEdit(order)} aria-label={`Edit ${order.order_number ?? 'pesanan'}`}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => addOrderToTransaction(order)}
+                            aria-label={`Masukkan ${order.order_number ?? 'pesanan'} ke transaksi`}
+                            title="Masuk transaksi"
+                            className="text-pemasukan"
                           >
-                            {order.order_number ?? '-'}
-                          </button>
-                        </td>
-                        <td className="p-3 whitespace-nowrap tabular-nums">
-                          {format(
-                            new Date(order.order_date),
-                            'dd MMM yyyy',
-                            { locale: localeId }
-                          )}
-                        </td>
-                        <td className="p-3 font-medium">
-                          {order.customers?.name ?? '-'}
-                        </td>
-                        <td className="p-3 max-w-[220px] truncate text-muted-foreground">
-                          {formatItems(order)}
-                        </td>
-                        <td className="p-3 tabular-nums">
-                          {totalQuantity(order)}
-                        </td>
-                        <td className="p-3 text-right whitespace-nowrap tabular-nums font-medium">
-                          Rp {orderNominal(order).toLocaleString('id-ID')}
-                        </td>
-                        <td className="p-3">
-                          <span
-                            className={cn(
-                              'inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors duration-200',
-                              status.className
-                            )}
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setDeleteTarget(order)}
+                            aria-label={`Hapus ${order.order_number ?? 'pesanan'}`}
+                            className="text-destructive"
                           >
-                            {status.label}
-                          </span>
-                        </td>
-                        <td className="p-3">
-                          <div className="flex gap-0.5">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => openEdit(order)}
-                              aria-label="Edit"
-                              className="h-8 w-8 transition-colors duration-150"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => addOrderToTransaction(order)}
-                              aria-label="Masuk transaksi"
-                              title="Masuk transaksi"
-                              className="h-8 w-8 text-emerald-600 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-400 transition-colors duration-150"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setDeleteTarget(order)}
-                              aria-label="Hapus"
-                              className="h-8 w-8 text-destructive hover:text-destructive transition-colors duration-150"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })
-                )}
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
 
           {/* Mobile card list */}
-          <div className="lg:hidden divide-y divide-border/60 overflow-hidden">
-            {paginated.length === 0 && (
-              <p className="text-center text-xs text-muted-foreground py-8">
-                Belum ada pesanan.
-              </p>
-            )}
+          <ul className="space-y-3 lg:hidden">
             {paginated.map((order, i) => {
-              const status =
-                STATUS_CONFIG[order.status] ?? STATUS_CONFIG.pending
+              const status = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.pending
               return (
-                <button
-                  key={order.id}
-                  type="button"
-                  className="animate-card-in w-full text-left px-1 py-3 overflow-hidden transition-colors duration-150 active:bg-muted/40"
-                  style={{ animationDelay: `${i * 50}ms` }}
-                  onClick={() => setDetailOrder(order)}
-                >
-                  <div className="flex items-center justify-between min-w-0 mb-1">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-[11px] font-medium text-primary">
-                        {order.order_number ?? '-'}
+                <li key={order.id}>
+                  <button
+                    type="button"
+                    className="card animate-card-in block w-full p-4 text-left transition-transform active:scale-[0.99]"
+                    style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
+                    onClick={() => setDetailOrder(order)}
+                  >
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="block truncate font-bold text-teal">{order.customers?.name ?? '-'}</span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          {order.order_number ?? '-'} · {format(new Date(order.order_date), 'dd MMM', { locale: localeId })}
+                        </span>
                       </span>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium',
-                          status.className
-                        )}
-                      >
-                        {status.label}
-                      </span>
-                    </div>
-                    <span className="text-sm font-semibold tabular-nums shrink-0">
+                      <span className={cn('chip shrink-0', status.className)}>{status.label}</span>
+                    </span>
+                    <span className="mt-2 block truncate text-sm text-muted-foreground">{formatItems(order)}</span>
+                    <span className="mt-2 block text-lg font-extrabold tabular-nums">
                       Rp {orderNominal(order).toLocaleString('id-ID')}
                     </span>
-                  </div>
-                  <div className="flex items-center justify-between min-w-0">
-                    <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
-                      <span className="text-xs font-medium truncate">
-                        {order.customers?.name ?? '-'}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground truncate">
-                        {formatItems(order)}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0 ml-2">
-                      <span className="text-[11px] text-muted-foreground tabular-nums">
-                        {format(new Date(order.order_date), 'dd MMM', {
-                          locale: localeId,
-                        })}
-                      </span>
-                      <Arrow className="h-3.5 w-3.5 text-muted-foreground/50" />
-                    </div>
-                  </div>
-                </button>
+                  </button>
+                </li>
               )
             })}
-          </div>
+          </ul>
 
           {/* Pagination */}
           {filtered.length > PAGE_SIZE && (
             <div className="flex items-center justify-between mt-4 animate-section-in">
-              <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="text-sm text-muted-foreground tabular-nums">
                 {page * PAGE_SIZE + 1}–
                 {Math.min((page + 1) * PAGE_SIZE, filtered.length)} dari{' '}
                 {filtered.length}
               </span>
-              <div className="flex gap-1">
+              <div className="flex gap-2">
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8 transition-all duration-150"
+                  aria-label="Halaman sebelumnya"
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
                   disabled={page === 0}
                 >
@@ -582,7 +455,7 @@ export default function Orders() {
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8 transition-all duration-150"
+                  aria-label="Halaman berikutnya"
                   onClick={() =>
                     setPage((p) => Math.min(totalPages - 1, p + 1))
                   }
@@ -596,12 +469,14 @@ export default function Orders() {
 
           {/* Item count */}
           {filtered.length > 0 && (
-            <p className="text-[11px] text-muted-foreground mt-2 text-center tabular-nums">
+            <p className="mt-3 text-center text-xs text-muted-foreground tabular-nums">
               {filtered.length} pesanan
             </p>
           )}
         </>
       )}
+
+      <FabSpacer />
 
       {/* Order entry dialog */}
       <OrderEntryDialog
@@ -660,7 +535,7 @@ export default function Orders() {
                         <td className="p-2.5 text-right font-bold tabular-nums text-primary">
                           {row.qty}
                         </td>
-                        <td className="p-2.5 font-mono text-[11px] text-muted-foreground">
+                        <td className="p-2.5 text-xs text-muted-foreground">
                           {row.orders.join(', ') || '-'}
                         </td>
                       </tr>
@@ -707,7 +582,7 @@ export default function Orders() {
 
                   <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                     <div className="space-y-0.5">
-                      <p className="text-[11px] font-medium text-muted-foreground tracking-wide uppercase">
+                      <p className="label-caps">
                         Pemesan
                       </p>
                       <p className="font-semibold">
@@ -715,12 +590,12 @@ export default function Orders() {
                       </p>
                     </div>
                     <div className="space-y-0.5">
-                      <p className="text-[11px] font-medium text-muted-foreground tracking-wide uppercase">
+                      <p className="label-caps">
                         Status
                       </p>
                       <span
                         className={cn(
-                          'inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium',
+                          'chip',
                           status.className
                         )}
                       >
@@ -728,7 +603,7 @@ export default function Orders() {
                       </span>
                     </div>
                     <div className="space-y-0.5">
-                      <p className="text-[11px] font-medium text-muted-foreground tracking-wide uppercase">
+                      <p className="label-caps">
                         Tanggal Pesanan
                       </p>
                       <p className="font-medium tabular-nums">
@@ -740,7 +615,7 @@ export default function Orders() {
                       </p>
                     </div>
                     <div className="space-y-0.5">
-                      <p className="text-[11px] font-medium text-muted-foreground tracking-wide uppercase">
+                      <p className="label-caps">
                         Target Selesai
                       </p>
                       <p className="font-medium tabular-nums">
@@ -756,7 +631,7 @@ export default function Orders() {
                   </div>
 
                   <div>
-                    <p className="text-[11px] font-medium text-muted-foreground tracking-wide uppercase mb-2">
+                    <p className="label-caps mb-2">
                       Daftar Barang
                     </p>
                     <div

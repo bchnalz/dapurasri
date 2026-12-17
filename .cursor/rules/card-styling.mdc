@@ -1,31 +1,20 @@
 ---
-description: Card component styling standards
+description: UI styling standards (JAM-style teal & salmon)
 globs: **/*.jsx
 alwaysApply: false
 ---
 
-# Card Styling Standards
+# UI Styling Standards
 
-When creating card components in this project, use these compact styles:
+The app follows the JAM (jejakanakmagang) look: teal/salmon/mint palette, Plus Jakarta Sans, rounded-full buttons, white cards on cream. Tokens live in `src/index.css`.
 
-## Card Container
-- **Width**: `max-w-[16rem]` (compact)
-- **Padding**: `px-3 py-2` (reduced vertical padding)
-- **Border**: `rounded-xl border bg-card`
-- **Spacing**: `space-y-2` for internal sections
+## Building blocks
+- Card: `card` utility (rounded-2xl, white, soft teal shadow). No borders.
+- Page title: `<PageHeader title subtitle back actions />` from `components/common/PageHeader`.
+- Mobile primary action: `<FabDock><FabButton>` + `<FabSpacer />` from `components/common/Fab`.
+- Labels: `label-caps`; status/tags: `chip` + token colours (`bg-mint text-teal`, `bg-madu text-madu-700`, `bg-blush text-salmon-700`).
+- Money: `text-pemasukan` / `text-pengeluaran` (and `-soft` backgrounds). Never raw Tailwind palette colours.
 
-## Example
-
-```jsx
-<div className="max-w-[16rem]">
-  <div className="rounded-xl border bg-card px-3 py-2 space-y-2">
-    {/* Card content */}
-  </div>
-</div>
-```
-
-## Guidelines
-- Keep cards compact with minimal padding
-- Use `space-y-2` for tight vertical rhythm
-- Prefer `text-sm` for card content
-- Use `text-muted-foreground` for labels
+## Sizes (mobile-first, kitchen use)
+- Touch targets at least 44px: `Button` default/icon are h-11; don't shrink with h-7/h-8.
+- Text at least 12px (`text-xs`); body `text-sm`/`text-base`.

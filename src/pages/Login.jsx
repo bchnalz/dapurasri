@@ -5,13 +5,8 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Logo } from '@/components/common/Logo'
+import { LoadingSpinner } from '@/components/common/LoadingSpinner'
 import { useAuth } from '@/contexts/AuthContext'
 import { isSupabaseConfigured, supabaseConfigError } from '@/lib/supabase'
 
@@ -52,112 +47,102 @@ export default function Login() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-secondary/30">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      <div className="grid min-h-dvh place-items-center">
+        <LoadingSpinner />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-secondary/30">
-      <div className="w-full max-w-sm animate-card-in">
-        <Card className="border border-border/50 shadow-xl shadow-primary/5">
-          <CardHeader className="space-y-3 pb-2 pt-8 px-8 text-center">
-            <div className="space-y-1">
-              <CardTitle className="text-xl font-bold tracking-tight">
-                Dapur Asri
-              </CardTitle>
-              <CardDescription>
-                Masuk ke akun Anda untuk melanjutkan
-              </CardDescription>
-            </div>
-          </CardHeader>
+    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-10 pt-[calc(env(safe-area-inset-top)+1.5rem)] lg:max-w-4xl lg:px-10 lg:pt-12">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 rounded-b-[48px] bg-mint" />
+      <Logo className="h-9" />
 
-          <CardContent className="px-8 pb-8 pt-4">
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nama@contoh.com"
-                  required
-                  autoComplete="email"
-                  autoFocus
-                />
-              </div>
+      <section className="card animate-dissolve mt-8 overflow-hidden lg:mt-14 lg:grid lg:grid-cols-[1.1fr_1fr]">
+        <div className="bg-teal px-6 pb-8 pt-7 text-white dark:bg-teal-50 lg:flex lg:flex-col lg:justify-center lg:px-12 lg:py-12">
+          <h1 className="text-2xl font-extrabold leading-tight lg:text-[2rem]">
+            Catat pesanan & transaksi dapur,<br />rapi tiap hari.
+          </h1>
+          <ol className="mt-5 space-y-3 text-sm">
+            {['Catat pesanan masuk', 'Ubah jadi transaksi + invoice', 'Lihat laporan bulanan'].map((t, i) => (
+              <li key={t} className="flex items-center gap-3">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-salmon text-xs font-bold text-on-salmon">{i + 1}</span>
+                <span className="font-medium text-white/90">{t}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    autoComplete="current-password"
-                    className="pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-0 top-0 h-full px-3 text-muted-foreground hover:text-foreground transition-colors"
-                    tabIndex={-1}
-                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
+        <form onSubmit={handleSubmit} className="space-y-5 px-6 py-7 lg:px-12 lg:py-12">
+          <div>
+            <h2 className="text-xl font-extrabold text-teal">Masuk</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Pakai email dan password akun Dapur Asri.</p>
+          </div>
 
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-                >
-                  {error}
-                </div>
-              )}
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="nama@contoh.com"
+              required
+              autoComplete="email"
+              autoFocus
+            />
+          </div>
 
-              {!isSupabaseConfigured && (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300"
-                >
-                  {supabaseConfigError}. Add both values in <code>.env.local</code>, then restart dev server.
-                </div>
-              )}
-
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full"
-                disabled={loading || !isSupabaseConfigured}
+          <div className="space-y-2">
+            <Label htmlFor="password">Password</Label>
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+                className="pr-12"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                aria-pressed={showPassword}
               >
-                {loading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Memuat...
-                  </>
-                ) : (
-                  'Masuk'
-                )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
+          </div>
 
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          &copy; {new Date().getFullYear()} Dapur Asri
-        </p>
-      </div>
-    </div>
+          {error && (
+            <div role="alert" className="rounded-xl bg-pengeluaran-soft px-4 py-3 text-sm font-medium text-pengeluaran">
+              {error}
+            </div>
+          )}
+
+          {!isSupabaseConfigured && (
+            <div role="alert" className="rounded-xl bg-madu px-4 py-3 text-sm text-madu-700">
+              {supabaseConfigError}. Isi keduanya di <code>.env.local</code>, lalu jalankan ulang server dev.
+            </div>
+          )}
+
+          <Button type="submit" size="lg" className="w-full" disabled={loading || !isSupabaseConfigured}>
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Memuat...
+              </>
+            ) : (
+              'Masuk'
+            )}
+          </Button>
+        </form>
+      </section>
+
+      <p className="mt-6 text-center text-xs text-muted-foreground">&copy; {new Date().getFullYear()} Dapur Asri</p>
+    </main>
   )
 }

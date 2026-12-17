@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
 import { toast } from 'sonner'
-import html2canvas from 'html2canvas'
 import { Download } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
@@ -169,6 +168,7 @@ export function SalesInvoicePreviewDialog({ open, onOpenChange, payload, onSucce
       // Wait a bit for images to load
       await new Promise(resolve => setTimeout(resolve, 100))
       
+      const { default: html2canvas } = await import('html2canvas')
       const canvas = await html2canvas(container, {
         backgroundColor: '#ffffff',
         scale: 2,
@@ -282,7 +282,7 @@ export function SalesInvoicePreviewDialog({ open, onOpenChange, payload, onSucce
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Preview Invoice</DialogTitle>
         </DialogHeader>

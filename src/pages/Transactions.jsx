@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Plus, Copy, TrendingUp, TrendingDown } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Plus, Copy, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { FabButton, FabDock, FabSpacer } from '@/components/common/Fab'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { TransactionList } from './Transactions/TransactionList'
 import { SalesEntryDialog } from './Transactions/SalesEntryDialog'
@@ -180,63 +180,41 @@ export default function Transactions() {
         }}
       />
 
-      {/* Mobile FAB backdrop */}
-      {fabOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[2px] fab-backdrop lg:hidden"
-          onClick={() => setFabOpen(false)}
-        />
-      )}
-
-      {/* Mobile FAB */}
-      <div className="fixed bottom-24 right-4 z-50 lg:hidden">
+      <FabSpacer />
+      <FabDock>
         <Popover open={fabOpen} onOpenChange={setFabOpen}>
           <PopoverTrigger asChild>
-            <Button
-              size="icon"
-              className={`h-12 w-12 rounded-full text-white transition-all duration-300 active:scale-95 ${
-                fabOpen
-                  ? 'border border-red-700 bg-red-600 shadow-[0_8px_24px_rgba(220,38,38,0.35)] hover:bg-red-700 dark:border-red-500 dark:bg-red-500 dark:hover:bg-red-600'
-                  : 'bg-primary text-primary-foreground shadow-xl hover:bg-primary/90'
-              }`}
-              aria-label="Tambah Data"
-            >
-              <Plus className={`h-5 w-5 transition-transform duration-300 ${fabOpen ? 'rotate-45' : ''}`} />
-            </Button>
+            <FabButton aria-label={fabOpen ? 'Tutup menu catat' : 'Catat transaksi'}>
+              <Plus className={`h-5 w-5 transition-transform duration-300 ${fabOpen ? 'rotate-45' : ''}`} strokeWidth={2.5} aria-hidden="true" />
+              Catat
+            </FabButton>
           </PopoverTrigger>
-          <PopoverContent side="top" align="end" sideOffset={12} className="w-52 p-2 rounded-2xl border-border/50 shadow-xl">
+          <PopoverContent side="top" align="end" sideOffset={12} className="w-60 p-2">
             <div className="flex flex-col gap-1">
-              <button
-                className="flex items-center gap-3 w-full rounded-xl px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-emerald-500/10 active:bg-emerald-500/15 dark:hover:bg-emerald-400/15 dark:active:bg-emerald-400/20"
-                onClick={() => { setFabOpen(false); openNewSales() }}
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                  <TrendingUp className="h-4 w-4" />
-                </span>
-                Pemasukan
-              </button>
-              <button
-                className="flex items-center gap-3 w-full rounded-xl px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-rose-500/10 active:bg-rose-500/15 dark:hover:bg-rose-400/15 dark:active:bg-rose-400/20"
-                onClick={() => { setFabOpen(false); openNewPurchase() }}
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
-                  <TrendingDown className="h-4 w-4" />
-                </span>
-                Pengeluaran
-              </button>
-              <button
-                className="flex items-center gap-3 w-full rounded-xl px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-sky-500/10 active:bg-sky-500/15 dark:hover:bg-sky-400/15 dark:active:bg-sky-400/20"
-                onClick={() => { setFabOpen(false); openCustomInvoice() }}
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
-                  <Copy className="h-4 w-4" />
-                </span>
-                Custom Invoice
-              </button>
+              {[
+                { label: 'Pemasukan', hint: 'Penjualan + invoice', icon: ArrowDownLeft, tone: 'bg-pemasukan-soft text-pemasukan', onClick: openNewSales },
+                { label: 'Pengeluaran', hint: 'Belanja bahan, gas, dll.', icon: ArrowUpRight, tone: 'bg-pengeluaran-soft text-pengeluaran', onClick: openNewPurchase },
+                { label: 'Custom invoice', hint: 'Buat invoice manual', icon: Copy, tone: 'bg-teal-50 text-teal', onClick: openCustomInvoice },
+              ].map(({ label, hint, icon: Icon, tone, onClick }) => (
+                <button
+                  key={label}
+                  type="button"
+                  className="flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-secondary"
+                  onClick={() => { setFabOpen(false); onClick() }}
+                >
+                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tone}`}>
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-bold">{label}</span>
+                    <span className="block text-xs text-muted-foreground">{hint}</span>
+                  </span>
+                </button>
+              ))}
             </div>
           </PopoverContent>
         </Popover>
-      </div>
+      </FabDock>
     </div>
   )
 }

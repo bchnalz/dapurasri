@@ -26,12 +26,12 @@ function DatePicker({ value, onChange, placeholder = 'Pilih tanggal', className 
         <Button
           variant="outline"
           className={cn(
-            'h-9 w-full justify-start text-left font-normal',
+            'h-12 w-full justify-start rounded-xl px-4 text-left text-base font-normal md:h-11 md:text-sm',
             !value && 'text-muted-foreground',
             className
           )}
         >
-          <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+          <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className="truncate">
             {dateValue ? format(dateValue, 'dd MMM yyyy', { locale: localeId }) : placeholder}
           </span>

@@ -3,32 +3,16 @@ import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
 import { ChevronDown, TrendingUp, TrendingDown } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { LoadingSpinner } from '@/components/common/LoadingSpinner'
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { PageSkeleton } from '@/components/common/LoadingSpinner'
+import { PageHeader } from '@/components/common/PageHeader'
 import { cn } from '@/lib/utils'
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [monthlySummaries, setMonthlySummaries] = useState([])
   const [expandedMonth, setExpandedMonth] = useState(format(new Date(), 'yyyy-MM'))
-  const [isDarkTheme, setIsDarkTheme] = useState(() => {
-    if (typeof document === 'undefined') return false
-    return document.documentElement.classList.contains('dark')
-  })
-
   useEffect(() => {
     loadStats()
-  }, [])
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-    const root = document.documentElement
-    const syncTheme = () => setIsDarkTheme(root.classList.contains('dark'))
-    syncTheme()
-    const observer = new MutationObserver(syncTheme)
-    observer.observe(root, { attributes: true, attributeFilter: ['class'] })
-    return () => observer.disconnect()
   }, [])
 
   function toLocalDateString(d) {
@@ -145,129 +129,129 @@ export default function Dashboard() {
     setLoading(false)
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <LoadingSpinner />
-      </div>
-    )
-  }
-
   const currentMonthKeyRender = format(new Date(), 'yyyy-MM')
   const fmtRp = (v) => `Rp ${(Number(v) || 0).toLocaleString('id-ID')}`
+  const greeting = (() => {
+    const h = new Date().getHours()
+    if (h < 11) return 'Selamat pagi'
+    if (h < 15) return 'Selamat siang'
+    if (h < 18) return 'Selamat sore'
+    return 'Selamat malam'
+  })()
 
   return (
-    <div className="max-w-2xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col items-center pt-6 pb-8">
-        <img
-          src={isDarkTheme ? '/logo-dapurasri-dark.png' : '/logo-dapurasri.png'}
-          alt="Dapurasri"
-          className="h-20 mb-3 drop-shadow-sm"
-        />
-        <p className="text-xs tracking-widest uppercase text-muted-foreground">Ringkasan Bulanan</p>
-      </div>
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title={`${greeting} 👋`} subtitle="Ringkasan penjualan dan pengeluaran per bulan." />
 
-      {monthlySummaries.length === 0 ? (
-        <p className="text-center text-sm text-muted-foreground py-8">
-          Belum ada transaksi di tahun ini.
-        </p>
+      {loading ? (
+        <PageSkeleton rows={3} />
+      ) : monthlySummaries.length === 0 ? (
+        <div className="card px-5 py-10 text-center">
+          <p className="font-bold text-teal">Belum ada transaksi tahun ini</p>
+          <p className="mt-1 text-sm text-muted-foreground">Catat penjualan atau pengeluaran pertama di menu Transaksi.</p>
+        </div>
       ) : (
-        <div className="flex flex-col gap-3 px-1">
-          {monthlySummaries.map((m) => {
+        <ul className="flex flex-col gap-3">
+          {monthlySummaries.map((m, i) => {
             const isExpanded = expandedMonth === m.monthKey
             const isCurrentMonth = m.monthKey === currentMonthKeyRender
             const profit = (Number(m.salesTotal) || 0) - (Number(m.purchasesTotal) || 0)
+            const panelId = `bulan-${m.monthKey}`
 
             return (
-              <Card
+              <li
                 key={m.monthKey}
                 className={cn(
-                  'transition-all duration-300 ease-out cursor-pointer',
+                  'animate-card-in overflow-hidden rounded-2xl',
                   isCurrentMonth
-                    ? 'border-primary/35 bg-primary/10 shadow-lg dark:border-primary/45 dark:bg-primary/12'
-                    : 'border-border/70 bg-card hover:shadow-md',
-                  isExpanded && 'shadow-lg'
+                    ? 'bg-primary text-primary-foreground shadow-lg shadow-teal/25'
+                    : 'card'
                 )}
-                onClick={() => setExpandedMonth(isExpanded ? null : m.monthKey)}
+                style={{ animationDelay: `${i * 60}ms` }}
               >
-                {/* Card head */}
-                <div className="px-4 pt-3 pb-2">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-base font-semibold capitalize tracking-tight text-foreground">
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  aria-controls={panelId}
+                  onClick={() => setExpandedMonth(isExpanded ? null : m.monthKey)}
+                  className="block w-full px-5 pb-4 pt-4 text-left"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <h2 className={cn('text-lg font-extrabold capitalize tracking-tight', isCurrentMonth ? 'text-primary-foreground' : 'text-teal')}>
                         {m.label}
-                      </h3>
+                      </h2>
                       {isCurrentMonth && (
-                        <span className="inline-block mt-0.5 text-[10px] font-medium tracking-wide uppercase text-primary bg-primary/10 rounded-full px-2 py-0.5">
-                          Bulan ini
-                        </span>
+                        <span className="chip bg-salmon text-on-salmon">Bulan ini</span>
                       )}
                     </div>
                     <ChevronDown
+                      aria-hidden="true"
                       className={cn(
-                        'h-4 w-4 text-muted-foreground transition-transform duration-300',
+                        'h-5 w-5 shrink-0 transition-transform duration-300',
+                        isCurrentMonth ? 'text-primary-foreground/80' : 'text-muted-foreground',
                         isExpanded && 'rotate-180'
                       )}
                     />
                   </div>
 
-                  {/* Stats row */}
-                  <div className="grid grid-cols-3 gap-2 mt-3">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5 flex items-center gap-1">
-                        <TrendingUp className="h-3 w-3" /> Penjualan
+                  <p className={cn('mt-3 text-xs font-semibold uppercase tracking-wide', isCurrentMonth ? 'text-primary-foreground/75' : 'text-muted-foreground')}>
+                    Laba
+                  </p>
+                  <p
+                    className={cn(
+                      'text-3xl font-extrabold tabular-nums tracking-tight',
+                      isCurrentMonth
+                        ? 'text-primary-foreground'
+                        : profit >= 0 ? 'text-pemasukan' : 'text-pengeluaran'
+                    )}
+                  >
+                    {profit < 0 ? '− ' : ''}{fmtRp(Math.abs(profit))}
+                  </p>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div className={cn('rounded-xl px-3 py-2', isCurrentMonth ? 'bg-white/10' : 'bg-pemasukan-soft')}>
+                      <p className={cn('flex items-center gap-1 text-xs font-semibold', isCurrentMonth ? 'text-primary-foreground/80' : 'text-pemasukan')}>
+                        <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> Penjualan
                       </p>
-                      <p className="text-sm font-semibold text-foreground">{fmtRp(m.salesTotal)}</p>
+                      <p className={cn('text-sm font-bold tabular-nums', isCurrentMonth ? 'text-primary-foreground' : 'text-foreground')}>{fmtRp(m.salesTotal)}</p>
                     </div>
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5 flex items-center gap-1">
-                        <TrendingDown className="h-3 w-3" /> Pengeluaran
+                    <div className={cn('rounded-xl px-3 py-2', isCurrentMonth ? 'bg-white/10' : 'bg-pengeluaran-soft')}>
+                      <p className={cn('flex items-center gap-1 text-xs font-semibold', isCurrentMonth ? 'text-primary-foreground/80' : 'text-pengeluaran')}>
+                        <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" /> Pengeluaran
                       </p>
-                      <p className="text-sm font-semibold text-foreground">{fmtRp(m.purchasesTotal)}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">
-                        Laba
-                      </p>
-                      <p className={cn(
-                        'text-sm font-semibold',
-                        profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                      )}>
-                        {fmtRp(profit)}
-                      </p>
+                      <p className={cn('text-sm font-bold tabular-nums', isCurrentMonth ? 'text-primary-foreground' : 'text-foreground')}>{fmtRp(m.purchasesTotal)}</p>
                     </div>
                   </div>
-                </div>
+                </button>
 
-                {/* Collapsible detail */}
-                <div className="collapsible-content" data-open={isExpanded}>
+                <div id={panelId} className="collapsible-content" data-open={isExpanded}>
                   <div>
-                    <div className="px-4 pb-3 pt-2 border-t border-border/50">
-                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
-                        Item Terjual
+                    <div className={cn('mx-5 mb-4 border-t pt-3', isCurrentMonth ? 'border-white/15' : 'border-border')}>
+                      <p className={cn('mb-2 text-xs font-semibold uppercase tracking-wide', isCurrentMonth ? 'text-primary-foreground/75' : 'text-muted-foreground')}>
+                        Item terjual
                       </p>
                       {m.products.length === 0 ? (
-                        <p className="text-sm text-muted-foreground italic">Tidak ada data</p>
+                        <p className={cn('text-sm', isCurrentMonth ? 'text-primary-foreground/80' : 'text-muted-foreground')}>Belum ada item terjual.</p>
                       ) : (
-                        <div className="space-y-1.5">
+                        <ul className="space-y-1.5">
                           {m.products.map((row) => (
-                            <div key={row.product_id} className="flex items-center justify-between text-sm">
-                              <span className="text-foreground/90 truncate mr-2">{row.name}</span>
-                              <span className="font-medium text-foreground tabular-nums shrink-0">
+                            <li key={row.product_id} className="flex items-center justify-between text-sm">
+                              <span className="mr-2 truncate">{row.name}</span>
+                              <span className="shrink-0 font-bold tabular-nums">
                                 {(Number(row.units) || 0).toLocaleString('id-ID', { maximumFractionDigits: 3 })}
                               </span>
-                            </div>
+                            </li>
                           ))}
-                        </div>
+                        </ul>
                       )}
                     </div>
                   </div>
                 </div>
-              </Card>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
     </div>
   )

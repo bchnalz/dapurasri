@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
 import { toast } from 'sonner'
-import { ChevronLeft, ChevronRight, Lock, MessageCircle, Plus, Settings, Trash2, Wallet } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileText, Lock, Plus, Settings, Trash2, Wallet } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { DEFAULT_STEPS, buildSlip, formatKg, formatRp, jobFee, monthRange, shiftRange, stepLabel, summarize, waNumber, weekRange } from '@/lib/wages'
+import { DEFAULT_STEPS, formatQty, waNumber, formatRp, jobFee, monthRange, shiftRange, stepLabel, stepUnit, summarize, weekRange } from '@/lib/wages'
 import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -121,20 +121,51 @@ export default function Wages() {
     })
   }
 
-  function sendSlip(person) {
-    const emp = employees.find((e) => e.id === person.id)
-    const text = buildSlip({
-      name: person.name,
-      employeeId: person.id,
-      periodText: rangeLabel(mode, range),
-      jobs,
-      rates,
-      steps,
-      dateText: (s) => fmt(s, 'EEE d/M'),
-    })
-    const num = waNumber(emp?.phone)
-    window.open(`https://wa.me/${num ?? ''}?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+  const [slipBusy, setSlipBusy] = useState(null)
+
+  // Slip PDF: di HP dibagikan lewat menu share (pilih WhatsApp); di komputer diunduh
+  // lalu WhatsApp dibuka ke nomor pegawai supaya PDF tinggal dilampirkan.
+  async function sendSlip(person) {
+    setSlipBusy(person.id)
+    try {
+      const { makeSlipPdf } = await import('@/lib/slipPdf')
+      const periodText = rangeLabel(mode, range)
+      const { blob, fileName, total } = await makeSlipPdf({
+        name: person.name,
+        employeeId: person.id,
+        periodText,
+        jobs,
+        rates,
+        steps,
+        dateText: (s) => fmt(s, 'EEE, d MMM'),
+        printedText: format(new Date(), 'd MMMM yyyy', { locale: localeId }),
+      })
+      const text = `Slip upah ${person.name}, periode ${periodText}. Total ${formatRp(total)}.`
+      const file = new File([blob], fileName, { type: 'application/pdf' })
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: fileName, text })
+        } catch (err) {
+          if (err?.name !== 'AbortError') throw err
+        }
+        return
+      }
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = fileName
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
+      const emp = employees.find((e) => e.id === person.id)
+      window.open(`https://wa.me/${waNumber(emp?.phone) ?? ''}?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+      toast.success('PDF terunduh. Lampirkan di chat WhatsApp yang terbuka.')
+    } catch (err) {
+      toast.error(`Gagal membuat slip: ${err?.message ?? err}`)
+    } finally {
+      setSlipBusy(null)
+    }
   }
+
 
   async function confirmDeleteJob() {
     const { error } = await supabase.from('work_jobs').delete().eq('id', deleteJob.id)
@@ -163,7 +194,7 @@ export default function Wages() {
     <div>
       <PageHeader
         title="Upah produksi"
-        subtitle="Fee per kg tiap step, dibagi rata ke yang mengerjakan."
+        subtitle="Fee per kg atau per kotak tiap step, dibagi rata ke yang mengerjakan."
         actions={
           <>
             <Link
@@ -216,14 +247,14 @@ export default function Wages() {
               <p className="mt-1 text-3xl font-extrabold tabular-nums text-teal">{formatRp(summary.total)}</p>
               {Math.abs(summary.exactTotal - summary.total) >= 0.5 && (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  kg × tarif = {formatRp(summary.exactTotal)}. Selisih karena fee tiap orang dibulatkan ke rupiah terdekat.
+                  Jumlah × tarif = {formatRp(summary.exactTotal)}. Selisih karena fee tiap orang dibulatkan ke rupiah terdekat.
                 </p>
               )}
               <p className="mt-1 text-sm text-muted-foreground">
                 {Object.keys(summary.kg).length === 0
                   ? 'Belum ada pekerjaan.'
                   : Object.entries(summary.kg)
-                      .map(([st, kg]) => `${stepLabel(st, steps)} ${formatKg(kg)}`)
+                      .map(([st, kg]) => `${stepLabel(st, steps)} ${formatQty(kg, stepUnit(st, steps))}`)
                       .join(' · ')}
               </p>
               {summary.missingRate && (
@@ -270,7 +301,7 @@ export default function Wages() {
                             .filter((s) => p.kg[s] > 0)
                             .map((s) => (
                               <span key={s}>
-                                {stepLabel(s, steps)}: {formatKg(p.kg[s])}
+                                {stepLabel(s, steps)}: {formatQty(p.kg[s], stepUnit(s, steps))}
                               </span>
                             ))}
                         </span>
@@ -280,11 +311,12 @@ export default function Wages() {
                         variant="ghost"
                         size="icon"
                         className="-mr-2 text-pemasukan"
-                        aria-label={`Kirim slip WA ke ${p.name}`}
-                        title="Kirim slip WA"
+                        aria-label={`Kirim slip PDF ke ${p.name}`}
+                        title="Slip PDF"
+                        disabled={slipBusy === p.id}
                         onClick={() => sendSlip(p)}
                       >
-                        <MessageCircle className="h-5 w-5" />
+                        <FileText className="h-5 w-5" />
                       </Button>
                     </li>
                   ))}
@@ -318,11 +350,11 @@ export default function Wages() {
                             disabled={locked}
                             className="min-w-0 flex-1 text-left disabled:cursor-default"
                             onClick={() => setJobDialog((s) => ({ open: true, job: j, key: s.key + 1 }))}
-                            aria-label={`Edit ${stepLabel(j.step, steps)} ${formatKg(j.kg)}`}
+                            aria-label={`Edit ${stepLabel(j.step, steps)} ${formatQty(j.kg, stepUnit(j.step, steps))}`}
                           >
                             <span className="flex flex-wrap items-center gap-2">
                               <span className={`chip ${stepTone(j.step)}`}>{stepLabel(j.step, steps)}</span>
-                              <span className="font-semibold tabular-nums">{formatKg(j.kg)}</span>
+                              <span className="font-semibold tabular-nums">{formatQty(j.kg, stepUnit(j.step, steps))}</span>
                               <span className="text-sm text-muted-foreground">{j.employee_ids.map((id) => nameOf[id] ?? '?').join(', ')}</span>
                             </span>
                             <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -384,7 +416,7 @@ export default function Wages() {
         open={!!deleteJob}
         onOpenChange={(o) => !o && setDeleteJob(null)}
         title="Hapus pekerjaan ini?"
-        description={deleteJob ? `${stepLabel(deleteJob.step, steps)}, ${formatKg(deleteJob.kg)} pada ${fmt(deleteJob.work_date, 'd MMM yyyy')}.` : ''}
+        description={deleteJob ? `${stepLabel(deleteJob.step, steps)}, ${formatQty(deleteJob.kg, stepUnit(deleteJob.step, steps))} pada ${fmt(deleteJob.work_date, 'd MMM yyyy')}.` : ''}
         confirmLabel="Hapus"
         variant="destructive"
         onConfirm={confirmDeleteJob}

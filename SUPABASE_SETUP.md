@@ -52,3 +52,7 @@ Kalau data di `supabase/seed/upah-2026-q1.json` diubah, buat ulang SQL-nya denga
 ### Step tambahan (Frozen, dll.)
 
 Jalankan `supabase/wage_steps_migration.sql` setelah `wages_migration.sql`. Daftar step pindah ke tabel `wage_steps`, ditambah step 4 **Frozen** Rp 2.000/kg mulai 1 Jan 2026. (Kalau versi lama file ini sudah pernah dijalankan, jalankan lagi: tanggalnya ikut diperbaiki.) Step lain bisa ditambah atau diganti namanya dari Master → Tarif upah → Tambah step / Ubah.
+
+### Satuan per step (Frozen per kotak)
+
+Jalankan `supabase/wage_steps_unit_migration.sql` setelah `wage_steps_migration.sql`. Tiap step punya satuan sendiri (bawaan kg); Frozen menjadi **per kotak**. Satuan bisa diganti di Master → Tarif upah → Ubah.

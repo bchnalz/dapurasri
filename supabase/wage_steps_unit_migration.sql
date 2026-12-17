@@ -5,7 +5,7 @@
 alter table public.wage_steps add column if not exists unit text not null default 'kg';
 
 -- Frozen dihitung per kotak.
-update public.wage_steps set unit = 'kotak' where step = 4 and lower(label) = 'frozen';
+update public.wage_steps set unit = 'kotak' where lower(label) like '%frozen%';
 
 comment on column public.work_jobs.kg is 'Jumlah pekerjaan dalam satuan step (wage_steps.unit), mis. kg atau kotak';
 comment on column public.wage_rates.rate_per_kg is 'Tarif per satuan step (wage_steps.unit)';

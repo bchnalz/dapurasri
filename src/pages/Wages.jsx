@@ -290,34 +290,38 @@ export default function Wages() {
               ) : (
                 <ul className="mt-2 divide-y divide-border">
                   {people.map((p) => (
-                    <li key={p.id} className="flex items-center gap-3 px-5 py-3">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-mint font-bold text-teal">
-                        {p.name[0]?.toUpperCase()}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold">{p.name}</span>
-                        <span className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-                          {Object.keys(p.kg)
-                            .filter((s) => p.kg[s] > 0)
-                            .map((s) => (
-                              <span key={s}>
-                                {stepLabel(s, steps)}: {formatQty(p.kg[s], stepUnit(s, steps))}
-                              </span>
-                            ))}
+                    <li key={p.id} className="px-5 py-3">
+                      {/* Baris atas: inisial, nama (boleh 2 baris), total, tombol slip. */}
+                      <div className="flex items-center gap-3">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-mint font-bold text-teal">
+                          {p.name[0]?.toUpperCase()}
                         </span>
-                      </span>
-                      <span className="shrink-0 font-bold tabular-nums">{formatRp(p.amount)}</span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="-mr-2 text-pemasukan"
-                        aria-label={`Kirim slip PDF ke ${p.name}`}
-                        title="Slip PDF"
-                        disabled={slipBusy === p.id}
-                        onClick={() => sendSlip(p)}
-                      >
-                        <FileText className="h-5 w-5" />
-                      </Button>
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-2 font-semibold leading-snug">{p.name}</span>
+                          <span className="block font-bold tabular-nums text-teal">{formatRp(p.amount)}</span>
+                        </span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="shrink-0 px-3 text-pemasukan"
+                          aria-label={`Kirim slip PDF ke ${p.name}`}
+                          disabled={slipBusy === p.id}
+                          onClick={() => sendSlip(p)}
+                        >
+                          <FileText className="h-4 w-4" />
+                          Slip
+                        </Button>
+                      </div>
+                      {/* Rincian per step sebagai chip selebar kartu. */}
+                      <div className="mt-2 flex flex-wrap gap-1.5 pl-[3.25rem]">
+                        {Object.keys(p.kg)
+                          .filter((s) => p.kg[s] > 0)
+                          .map((s) => (
+                            <span key={s} className={`chip whitespace-nowrap ${stepTone(s)}`}>
+                              {stepLabel(s, steps)} · {formatQty(p.kg[s], stepUnit(s, steps))}
+                            </span>
+                          ))}
+                      </div>
                     </li>
                   ))}
                 </ul>
